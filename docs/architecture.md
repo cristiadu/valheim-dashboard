@@ -163,6 +163,28 @@ from the save shows on the Server tab, but has no Saga line, since its time is n
 The Server tab lists only bosses someone has defeated or summoned. A boss nobody has met stays hidden, so
 the page gives nothing away.
 
+## Admins
+
+The game decides who is an admin from `adminlist.txt`, in the folder the server saves to (`-savedir`, the same
+folder as `logs.txt`). It holds one platform ID per line, such as `Steam_76561198000000001`; a line starting with
+`//` is a comment. An admin can use the game's console commands, such as kick and ban. The game checks the list when a
+player connects, so a change reaches a player the next time they join.
+
+```mermaid
+flowchart LR
+  history["Player history and sessions in the log"] --> known[Players the server has seen]
+  known -->|only these can be added| api["/api/admins"]
+  list["adminlist.txt"] <-->|read, add a line, remove a line| api
+  api --> panel[Admins panel on the Server tab]
+```
+
+| Rule | Why |
+| --- | --- |
+| Only a player the log has shown, in the server's player history or a session, can be added | Nobody who never joined can be made an admin, and nothing but a real ID reaches the file |
+| Only a request made on the server PC can add or remove | A friend with the password can read the list but can't make themselves an admin |
+| A change must be JSON from the dashboard's own address | A web page on another site can't change the list through the browser |
+| Comments and other lines stay as they are | The dashboard only adds or removes ID lines |
+
 ## Tabs
 
 | Tab | Shows | Data from |
@@ -172,7 +194,7 @@ the page gives nothing away.
 | Saga | Every game event and chat, with filters, 25 at a time | Snapshot |
 | Map | Land each player walked, chests with what they hold, who is where, last deaths | Snapshot |
 | Recipes | Crafting plans and what is still missing, where to find it, and what the chests can make. Tools, crafting stations, building pieces, materials, and gear and food are separate lists. Only a recipe whose materials someone has found is offered | The viewer's browser, and chests and found items from the snapshot |
-| Server | Up or down, the world and in-game day, bosses met, uptime in the last 24 hours, saves and backups 5 at a time, warnings 10 at a time: crashes, lost Steam or crossplay connections, joins turned away (with who and why) and low disk | Snapshot |
+| Server | Up or down, the world and in-game day, bosses met, uptime in the last 24 hours, saves and backups 5 at a time, warnings 10 at a time: crashes, lost Steam or crossplay connections, joins turned away (with who and why) and low disk, and the admins | Snapshot, and `/api/admins` for the admins |
 
 Long lists show one page at a time, through one shared pager:
 

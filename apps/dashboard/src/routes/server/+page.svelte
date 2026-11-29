@@ -3,6 +3,7 @@
   import NoData from '#/lib/components/NoData';
   import Pager from '#/lib/components/Pager';
   import Pill from '#/lib/components/Pill';
+  import Admins from '#/lib/components/status/Admins';
   import BossProgress from '#/lib/components/status/BossProgress';
   import SaveHistory from '#/lib/components/status/SaveHistory';
   import StatGrid from '#/lib/components/StatGrid';
@@ -83,6 +84,8 @@
     </section>
 
     <SaveHistory {snapshot} {timeZone} {nowMs} />
+
+    <Admins />
 
     <section class="panel" aria-labelledby="warnings-title">
       <h2 id="warnings-title" class="panel-title">WARNINGS</h2>
