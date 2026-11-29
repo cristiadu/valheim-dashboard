@@ -1,6 +1,7 @@
-import { type OnOff, optionalNumber, playerOf } from '#/fields';
+import { optionalNumber, playerOf } from '#/fields';
 import type { ChatKind, Matcher, MoveKind } from '#/models';
 import {
+  type OnOff,
   AREA_ENTERED_PATTERN,
   BED_CLAIMED_PATTERN,
   BED_PATTERN,

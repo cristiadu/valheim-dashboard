@@ -1,5 +1,6 @@
 import type { Matcher } from '#/models';
 import {
+  type PlayerCountChange,
   CHARACTER_PATTERN,
   DISCONNECT_PATTERN,
   HANDSHAKE_PATTERN,
@@ -12,9 +13,6 @@ import {
   STEAM_ID_PREFIX,
   STEAM_LINKED_PATTERN,
 } from '#/patterns';
-
-/** A player joined the server, or the connection was lost. */
-export type PlayerCountChange = 'joined' | 'connection lost';
 
 /** Messages about players connecting, joining with a character and leaving. */
 export const CONNECTION_MATCHERS: readonly Matcher[] = [

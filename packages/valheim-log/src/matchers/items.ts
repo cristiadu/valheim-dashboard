@@ -1,6 +1,12 @@
 import { heldItemsOf, playerOf } from '#/fields';
 import type { Matcher } from '#/models';
 import {
+  type ChestChange,
+  type DepletedKind,
+  type FoodDoneKind,
+  type FoodStartKind,
+  type MeadState,
+  type TombstoneEnd,
   ATE_PATTERN,
   ATE_SOMETHING_PATTERN,
   BAIT_USED_PATTERN,
@@ -29,24 +35,6 @@ import {
 } from '#/patterns';
 
 /** Whether items went into a chest, cart or ship, or came out of one. */
-/** Whether items went into a chest, cart or ship, or came out of one. */
-export type ChestChange = 'Stored' | 'Taken';
-
-/** Trees cut or rocks mined, as the depleted line names them. */
-export type DepletedKind = 'Tree cut' | 'Rock mined';
-
-/** Food put on a cooking station, or a mead base put in a fermenter. */
-export type FoodStartKind = 'Cooking' | 'Fermenting';
-
-/** Food on a cooking station that got cooked, or burnt to coal. */
-export type FoodDoneKind = 'Cooked' | 'Burnt';
-
-/** Mead in a fermenter that is ready, or was tapped. */
-export type MeadState = 'ready' | 'tapped';
-
-/** How a tombstone ended: emptied by its owner, or gone. */
-export type TombstoneEnd = 'emptied' | 'gone';
-
 /** Messages about items picked up, dropped, stored, grown, eaten, smelted, cooked, made and lost in tombstones. */
 export const ITEM_MATCHERS: readonly Matcher[] = [
   {

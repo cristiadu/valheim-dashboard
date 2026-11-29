@@ -1,6 +1,8 @@
 import { optionalNumber, playerOf } from '#/fields';
 import type { Matcher } from '#/models';
 import {
+  type GameServerState,
+  type GlobalKeyChange,
   BACKUP_PATTERN,
   BOSS_DEFEATED_PATTERN,
   BOSS_HURT_PATTERN,
@@ -20,12 +22,6 @@ import {
 } from '#/patterns';
 
 /** Whether the game server connected to the network. */
-/** Whether the game server connected to the network. */
-export type GameServerState = 'connected' | 'disconnected';
-
-/** A global key set, or removed. */
-export type GlobalKeyChange = 'set' | 'removed';
-
 /** Messages about the server and its world: saves, backups, versions, days, global keys, raids and bosses. */
 export const WORLD_MATCHERS: readonly Matcher[] = [
   {

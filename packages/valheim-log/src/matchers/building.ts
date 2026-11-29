@@ -1,6 +1,8 @@
-import { type OnOff, heldItemsOf, playerOf } from '#/fields';
+import { heldItemsOf, playerOf } from '#/fields';
 import type { Matcher } from '#/models';
 import {
+  type OnOff,
+  type WardAccessChange,
   CHEST_CONTENTS_PATTERN,
   CHEST_LABEL_PATTERN,
   CHEST_REMOVED_PATTERN,
@@ -13,9 +15,6 @@ import {
   WARD_ACCESS_PATTERN,
   WARD_PATTERN,
 } from '#/patterns';
-
-/** A player given access to a ward, or access taken away. */
-export type WardAccessChange = 'given' | 'removed';
 
 /** Messages about pieces built and destroyed, portals, wards, repairs, fires and chests. */
 export const BUILDING_MATCHERS: readonly Matcher[] = [

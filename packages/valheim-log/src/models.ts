@@ -1,3 +1,5 @@
+import type { CHAT_KINDS } from '#/patterns';
+
 /** Why the server refused a join. */
 export type JoinRefusedReason =
   | 'wrongPassword'
@@ -16,7 +18,7 @@ export type JoinRefusedReason =
 export type SessionEndReason = 'left' | 'timedOut' | 'serverStopped' | 'serverCrashed';
 
 /** How a chat message was sent: normal talk, a shout or a whisper. */
-export type ChatKind = 'said' | 'shouted' | 'whispered';
+export type ChatKind = (typeof CHAT_KINDS)[number];
 
 /** How a tame changed: a creature was tamed, a young tame was born, a young tame grew up, or a tame died. */
 export type TameChange = 'tamed' | 'born' | 'grewUp' | 'died';

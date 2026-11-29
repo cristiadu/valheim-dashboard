@@ -1,5 +1,52 @@
 import type { JoinRefusedReason, TameChange } from '#/models';
 
+/** Words a chat line uses for how it was sent: normal talk, a shout or a whisper. */
+export const CHAT_KINDS = ['said', 'shouted', 'whispered'] as const;
+
+/** Words a player count line uses for a join or a lost connection. */
+export const PLAYER_COUNT_CHANGES = ['joined', 'connection lost'] as const;
+export type PlayerCountChange = (typeof PLAYER_COUNT_CHANGES)[number];
+
+/** Words a global key line uses for a change. */
+export const GLOBAL_KEY_CHANGES = ['set', 'removed'] as const;
+export type GlobalKeyChange = (typeof GLOBAL_KEY_CHANGES)[number];
+
+/** Words a line uses for something that is on or off. */
+export const ON_OFF_STATES = ['on', 'off'] as const;
+export type OnOff = (typeof ON_OFF_STATES)[number];
+
+/** Words a chest line uses for items going in or coming out. */
+export const CHEST_CHANGES = ['Stored', 'Taken'] as const;
+export type ChestChange = (typeof CHEST_CHANGES)[number];
+
+/** Words a depleted line uses for what was cut or mined. */
+export const DEPLETED_KINDS = ['Tree cut', 'Rock mined'] as const;
+export type DepletedKind = (typeof DEPLETED_KINDS)[number];
+
+/** Words a food line uses for food put on a station: cooking, or a mead base fermenting. */
+export const FOOD_START_KINDS = ['Cooking', 'Fermenting'] as const;
+export type FoodStartKind = (typeof FOOD_START_KINDS)[number];
+
+/** Words a food line uses for food that came off a station: cooked, or burnt to coal. */
+export const FOOD_DONE_KINDS = ['Cooked', 'Burnt'] as const;
+export type FoodDoneKind = (typeof FOOD_DONE_KINDS)[number];
+
+/** Words a mead line uses for a mead that is ready or was tapped. */
+export const MEAD_STATES = ['ready', 'tapped'] as const;
+export type MeadState = (typeof MEAD_STATES)[number];
+
+/** Words a tombstone line uses for how it ended. */
+export const TOMBSTONE_ENDS = ['emptied', 'gone'] as const;
+export type TombstoneEnd = (typeof TOMBSTONE_ENDS)[number];
+
+/** Words a ward access line uses for access given or taken away. */
+export const WARD_ACCESS_CHANGES = ['given', 'removed'] as const;
+export type WardAccessChange = (typeof WARD_ACCESS_CHANGES)[number];
+
+/** Words a game server line uses for its link to Steam. */
+export const GAME_SERVER_STATES = ['connected', 'disconnected'] as const;
+export type GameServerState = (typeof GAME_SERVER_STATES)[number];
+
 /** Start of a timestamped line: `10/29/2026 02:43:13: message`. Month comes first. */
 export const TIMESTAMP_PATTERN =
   /^(?<month>\d{2})\/(?<day>\d{2})\/(?<year>\d{4}) (?<hour>\d{2}):(?<minute>\d{2}):(?<second>\d{2}): (?<message>.*)$/;
@@ -29,7 +76,7 @@ export const OBJECTS_REMOVED_PATTERN = /^Destroying abandoned non persistent zdo
 
 /** Crossplay: player count after a join or a leave. */
 export const PLAYER_COUNT_PATTERN =
-  /^Player (?<change>joined|connection lost) server ".+" that has join code \d*, now (?<players>\d+) player\(s\)$/;
+  new RegExp(String.raw`^Player (?<change>${PLAYER_COUNT_CHANGES.join('|')}) server ".+" that has join code \d*, now (?<players>\d+) player\(s\)$`);
 
 /** A player is disconnecting: a request, or a timeout when `ZRpc timeout detected`. */
 export const DISCONNECT_PATTERN = /^(?:RPC_Disconnect$|(?<timeout>ZRpc timeout detected))/;
@@ -71,7 +118,7 @@ export const PIECE_DESTROYED_PATTERN = /^Piece destroyed: (?<piece>\S+) built by
 export const UNKNOWN_PLAYER = 'an unknown player';
 
 /** A chat message. Checked first, since the text can hold anything. Written by the event log plugin. */
-export const CHAT_PATTERN = /^Chat: (?<character>.+?) (?<kind>said|shouted|whispered): (?<text>.*)$/;
+export const CHAT_PATTERN = new RegExp(String.raw`^Chat: (?<character>.+?) (?<kind>${CHAT_KINDS.join('|')}): (?<text>.*)$`);
 
 /** A player wrote on a sign. Checked early, since the text can hold anything. Written by the event log plugin. */
 export const SIGN_PATTERN = /^Sign written: (?<author>.+?): (?<text>.*)$/;
@@ -80,7 +127,7 @@ export const SIGN_PATTERN = /^Sign written: (?<author>.+?): (?<text>.*)$/;
 export const PING_PATTERN = /^Ping: (?<character>.+) at (?<x>-?\d+) (?<z>-?\d+)$/;
 
 /** A global key was set or removed, such as `defeated_eikthyr` when a boss dies. Written by the event log plugin. */
-export const GLOBAL_KEY_PATTERN = /^Global key (?<change>set|removed): (?<key>.+)$/;
+export const GLOBAL_KEY_PATTERN = new RegExp(String.raw`^Global key (?<change>${GLOBAL_KEY_CHANGES.join('|')}): (?<key>.+)$`);
 
 /** A raid ended. Written by the event log plugin. */
 export const RAID_ENDED_PATTERN = /^Raid ended: (?<raid>\w+)$/;
@@ -114,7 +161,7 @@ export const PLACE_FOUND_PATTERN = /^Place found: (?<place>\S+) at (?<x>-?\d+) (
 export const TELEPORTED_PATTERN = /^Teleported: (?<character>.+?) to (?<portal>.+)$/;
 
 /** A player turned PvP on or off. Written by the event log plugin. */
-export const PVP_PATTERN = /^PvP turned (?<state>on|off): (?<character>.+)$/;
+export const PVP_PATTERN = new RegExp(String.raw`^PvP turned (?<state>${ON_OFF_STATES.join('|')}): (?<character>.+)$`);
 
 /** A player lay down in a bed. Written by the event log plugin. */
 export const BED_PATTERN = /^Went to bed: (?<character>.+)$/;
@@ -152,7 +199,7 @@ export const DROPPED_PATTERN = /^Dropped: (?<item>\S+) x(?<count>\d+) by (?<play
 
 /** A player put items in a chest or took them out. Written by the event log plugin. */
 export const CHEST_PATTERN =
-  /^(?<change>Stored|Taken): (?<item>\S+) x(?<count>\d+) (?:in|from) (?<chest>\S+) by (?<player>.+)$/;
+  new RegExp(String.raw`^(?<change>${CHEST_CHANGES.join('|')}): (?<item>\S+) x(?<count>\d+) (?:in|from) (?<chest>\S+) by (?<player>.+)$`);
 
 /** A player harvested a plant, such as berries or a crop. Written by the event log plugin. */
 export const HARVESTED_PATTERN = /^Harvested: (?<plant>\S+) by (?<player>.+)$/;
@@ -167,16 +214,16 @@ export const ATE_PATTERN = /^Ate: (?<character>.+) (?<item>\S+)$/;
 export const SMELTING_PATTERN = /^Smelting: (?<item>\S+) x(?<count>\d+) in (?<station>\S+) by (?<player>.+)$/;
 
 /** A player put raw food on a cooking station or a mead base into a fermenter. Written by the event log plugin. */
-export const FOOD_STARTED_PATTERN = /^(?<kind>Cooking|Fermenting): (?<item>\S+) (?:on|in) (?<station>\S+) by (?<player>.+)$/;
+export const FOOD_STARTED_PATTERN = new RegExp(String.raw`^(?<kind>${FOOD_START_KINDS.join('|')}): (?<item>\S+) (?:on|in) (?<station>\S+) by (?<player>.+)$`);
 
 /**
  * Food on a cooking station got cooked, or burnt to coal, naming the raw food for burnt and who put it on. Written by
  * the event log plugin.
  */
-export const FOOD_DONE_PATTERN = /^(?<kind>Cooked|Burnt): (?<item>\S+) on (?<station>\S+) by (?<player>.+)$/;
+export const FOOD_DONE_PATTERN = new RegExp(String.raw`^(?<kind>${FOOD_DONE_KINDS.join('|')}): (?<item>\S+) on (?<station>\S+) by (?<player>.+)$`);
 
 /** Mead in a fermenter is ready, or a player tapped it, with the mead it makes and how many. Written by the event log plugin. */
-export const MEAD_PATTERN = /^Mead (?<state>ready|tapped): (?<item>\S+) x(?<count>\d+) (?:in|from) (?<station>\S+)(?: by (?<player>.+))?$/;
+export const MEAD_PATTERN = new RegExp(String.raw`^Mead (?<state>${MEAD_STATES.join('|')}): (?<item>\S+) x(?<count>\d+) (?:in|from) (?<station>\S+)(?: by (?<player>.+))?$`);
 
 /** A player took the helm of a raft or a ship. Written by the event log plugin. */
 export const SAILING_PATTERN = /^Sailing: (?<character>.+) on (?<ship>\S+)$/;
@@ -194,7 +241,7 @@ export const BED_CLAIMED_PATTERN = /^Bed claimed: (?<character>.+)$/;
 export const PORTAL_NAMED_PATTERN = /^Portal named: (?<portal>.+) by (?<player>.+)$/;
 
 /** The player who built a ward turned it on or off. Written by the event log plugin. */
-export const WARD_PATTERN = /^Ward turned (?<state>on|off): (?<ward>\S+) by (?<builder>.+)$/;
+export const WARD_PATTERN = new RegExp(String.raw`^Ward turned (?<state>${ON_OFF_STATES.join('|')}): (?<ward>\S+) by (?<builder>.+)$`);
 
 /**
  * More of an item a player crafted is in chests than ever before, by anyone's making. Before plugin 3.0.0 items on the
@@ -274,10 +321,10 @@ export const REPAIRED_PATTERN = /^Repaired: (?<piece>\S+) by (?<player>.+)$/;
 export const MAP_SHARED_PATTERN = /^Map shared: (?<player>.+) at (?<table>\S+)$/;
 
 /** A player gave themselves access to a ward, or took it away. Written by the event log plugin. */
-export const WARD_ACCESS_PATTERN = /^Ward access (?<change>given|removed): (?<player>.+) on (?<ward>\S+) built by (?<builder>.+)$/;
+export const WARD_ACCESS_PATTERN = new RegExp(String.raw`^Ward access (?<change>${WARD_ACCESS_CHANGES.join('|')}): (?<player>.+) on (?<ward>\S+) built by (?<builder>.+)$`);
 
 /** A player cut down a tree or mined out a rock. Written by the event log plugin. */
-export const DEPLETED_PATTERN = /^(?<kind>Tree cut|Rock mined): (?<thing>\S+) by (?<player>.+)$/;
+export const DEPLETED_PATTERN = new RegExp(String.raw`^(?<kind>${DEPLETED_KINDS.join('|')}): (?<thing>\S+) by (?<player>.+)$`);
 
 /** Where a player stands, in whole meters east and north of the world's center. Written by the event log plugin. */
 export const POSITION_PATTERN = /^Position: (?<character>.+) (?<x>-?\d+) (?<z>-?\d+)$/;
@@ -318,7 +365,7 @@ export const NOTHING_HELD = 'nothing';
  * player took everything in it. Since then it is `gone`, and each item taken from it has its own `Taken` line.
  * Written by the event log plugin.
  */
-export const TOMBSTONE_EMPTIED_PATTERN = /^Tombstone (?<kind>emptied|gone): (?<owner>.+?) by (?<player>.+)$/;
+export const TOMBSTONE_EMPTIED_PATTERN = new RegExp(String.raw`^Tombstone (?<kind>${TOMBSTONE_ENDS.join('|')}): (?<owner>.+?) by (?<player>.+)$`);
 
 /** How a tame changed, by the words the event log plugin writes. */
 export const TAME_CHANGES: ReadonlyMap<string, TameChange> = new Map([
@@ -359,7 +406,7 @@ export const WORLD_LOADED_PATTERN =
   /^(?:ZNet\.LoadWorld|Load world): (?<world>.+?) \(.+?\)(?:, save number (?<saveNumber>\d+))?$/;
 
 /** The server's link to Steam went up or down. */
-export const GAME_SERVER_PATTERN = /^Game server (?<state>connected|disconnected)$/;
+export const GAME_SERVER_PATTERN = new RegExp(String.raw`^Game server (?<state>${GAME_SERVER_STATES.join('|')})$`);
 
 /** Crossplay lost its link to PlayFab, such as when the internet went down. */
 export const PLAYFAB_ERROR_PATTERN = /^PlayFab network error in session /;
