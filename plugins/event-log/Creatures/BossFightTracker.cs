@@ -52,7 +52,7 @@ namespace ValheimDashboard.EventLog
                 if (reached < logged)
                 {
                     LoggedPercents[uid] = reached;
-                    GameEventLog.Write($"Boss hurt: {Names.PrefabName(zdo)} {reached}");
+                    GameEventLog.Write($"{EventName.BossHurt}: {Names.PrefabName(zdo)} {reached}");
                 }
             }
         }
@@ -73,7 +73,7 @@ namespace ValheimDashboard.EventLog
             if (attackers.Count > 0)
             {
                 int seconds = Mathf.RoundToInt(Time.time - summonTime);
-                GameEventLog.Write($"Boss defeated: {Names.PrefabName(zdo)} after {seconds} seconds by {string.Join(", ", attackers)}");
+                GameEventLog.Write($"{EventName.BossDefeated}: {Names.PrefabName(zdo)} after {seconds} seconds by {string.Join(", ", attackers)}");
             }
         }
     }

@@ -140,7 +140,7 @@ namespace ValheimDashboard.EventLog
             FishingTracker.Destroyed(zdo);
             if (zdo.GetLong(ZDOVars.s_creator, 0L) != 0L && !Names.Has<Plant>(zdo))
             {
-                GameEventLog.Write($"Piece destroyed: {Names.PrefabName(zdo)} built by {Names.Character(zdo.GetLong(ZDOVars.s_creator, 0L))}");
+                GameEventLog.Write($"{EventName.PieceDestroyed}: {Names.PrefabName(zdo)} built by {Names.Character(zdo.GetLong(ZDOVars.s_creator, 0L))}");
             }
         }
 
@@ -154,7 +154,7 @@ namespace ValheimDashboard.EventLog
             if (creator != 0L)
             {
                 bool isPlant = Names.Has<Plant>(zdo);
-                GameEventLog.Write($"{(isPlant ? "Planted" : "Piece built")}: {Names.PrefabName(zdo)} by {Names.Character(creator)}");
+                GameEventLog.Write($"{(isPlant ? EventName.Planted : EventName.PieceBuilt)}: {Names.PrefabName(zdo)} by {Names.Character(creator)}");
                 if (isPlant)
                 {
                     TerraformTracker.Planted(Names.Character(creator));
@@ -164,7 +164,7 @@ namespace ValheimDashboard.EventLog
             Character character = Names.Prefab(zdo)?.GetComponent<Character>();
             if (character != null && character.m_boss)
             {
-                GameEventLog.Write($"Boss summoned: {Names.PrefabName(zdo)} by {OfferingTracker.Summoned(zdo)}");
+                GameEventLog.Write($"{EventName.BossSummoned}: {Names.PrefabName(zdo)} by {OfferingTracker.Summoned(zdo)}");
                 BossFightTracker.Summoned(zdo);
             }
         }
@@ -179,7 +179,7 @@ namespace ValheimDashboard.EventLog
             int day = EnvMan.instance.GetDay();
             if (lastDay >= 0 && day > lastDay)
             {
-                GameEventLog.Write($"Day started: {day}");
+                GameEventLog.Write($"{EventName.DayStarted}: {day}");
             }
             lastDay = day;
         }

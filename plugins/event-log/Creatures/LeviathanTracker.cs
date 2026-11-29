@@ -16,7 +16,7 @@ namespace ValheimDashboard.EventLog
         {
             if (zdo.GetPrefab() == LeviathanPrefabHash && Logged.Add(zdo.m_uid))
             {
-                GameEventLog.Write($"Leviathan: {zdo.m_uid} at {Names.MapPosition(zdo.GetPosition())}");
+                GameEventLog.Write($"{EventName.Leviathan}: {zdo.m_uid} at {Names.MapPosition(zdo.GetPosition())}");
             }
         }
 
@@ -25,7 +25,7 @@ namespace ValheimDashboard.EventLog
         {
             if (Logged.Remove(uid))
             {
-                GameEventLog.Write($"Leviathan gone: {uid}");
+                GameEventLog.Write($"{EventName.LeviathanGone}: {uid}");
             }
         }
     }

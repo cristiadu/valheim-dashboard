@@ -17,9 +17,6 @@ namespace ValheimDashboard.EventLog
         /// <summary>Key of the character data that holds the crafting animation, 0 when not at a station.</summary>
         private static readonly int CraftingKey = 438569 + ZSyncAnimation.GetHash("crafting");
 
-        /// <summary>Hash of the call that plays an animation on every player's game.</summary>
-        private static readonly int SetTriggerHash = "SetTrigger".GetStableHashCode();
-
         /// <summary>Hash of the call a player sends to the game that runs a feast to eat a portion of it.</summary>
         private static readonly int TryEatHash = "RPC_TryEat".GetStableHashCode();
 
@@ -95,10 +92,10 @@ namespace ValheimDashboard.EventLog
             if (data.m_methodHash == DiscoverLocationHash)
             {
                 ZPackage parameters = new ZPackage(data.m_parameters.GetArray());
-                GameEventLog.Write($"Location revealed: {parameters.ReadString()} by {Names.Peer(data.m_senderPeerID)}");
+                GameEventLog.Write($"{EventName.LocationRevealed}: {parameters.ReadString()} by {Names.Peer(data.m_senderPeerID)}");
                 return;
             }
-            ZDO player = data.m_methodHash == SetTriggerHash ? ZDOMan.instance.GetZDO(data.m_targetZDO) : null;
+            ZDO player = data.m_methodHash == RpcHash.SetTrigger ? ZDOMan.instance.GetZDO(data.m_targetZDO) : null;
             if (player == null || !Names.Has<Player>(player))
             {
                 return;
@@ -110,7 +107,7 @@ namespace ValheimDashboard.EventLog
             }
             else if (animation == "gpower")
             {
-                GameEventLog.Write($"Power used: {player.GetString(ZDOVars.s_playerName, Names.UnknownPlayer)}");
+                GameEventLog.Write($"{EventName.PowerUsed}: {player.GetString(ZDOVars.s_playerName, Names.UnknownPlayer)}");
             }
         }
 
@@ -145,12 +142,12 @@ namespace ValheimDashboard.EventLog
                 }
                 if (isKnown && before.Crafting == 0 && now.Crafting != 0)
                 {
-                    GameEventLog.Write($"Crafting: {name} at {StationInReach(player.GetPosition(), now.Crafting)}");
+                    GameEventLog.Write($"{EventName.Crafting}: {name} at {StationInReach(player.GetPosition(), now.Crafting)}");
                 }
                 string emote = player.GetString(ZDOVars.s_emote);
                 if (isKnown && before.Emote != now.Emote && emote != string.Empty)
                 {
-                    GameEventLog.Write($"Emote: {name} {emote}");
+                    GameEventLog.Write($"{EventName.Emote}: {name} {emote}");
                 }
             }
             LogLateEats();
@@ -176,7 +173,7 @@ namespace ValheimDashboard.EventLog
                 EatStarts.Remove(peer.m_characterID);
                 LastAteTimes[peer.m_characterID] = Time.time;
             }
-            GameEventLog.Write($"Feasted: {Names.Peer(eater)} {Names.PrefabName(feast)}");
+            GameEventLog.Write($"{EventName.Feasted}: {Names.Peer(eater)} {Names.PrefabName(feast)}");
         }
 
         /// <summary>
@@ -202,7 +199,7 @@ namespace ValheimDashboard.EventLog
             {
                 return;
             }
-            GameEventLog.Write($"Ate: {name} {Names.Item(hand)}");
+            GameEventLog.Write($"{EventName.Ate}: {name} {Names.Item(hand)}");
             EatStarts.Remove(uid);
             LastAteTimes[uid] = Time.time;
         }
@@ -252,11 +249,11 @@ namespace ValheimDashboard.EventLog
                 ZDO player = ZDOMan.instance.GetZDO(character);
                 if (player == null)
                 {
-                    GameEventLog.Write($"Ate something: {Names.UnknownPlayer}");
+                    GameEventLog.Write($"{EventName.AteSomething}: {Names.UnknownPlayer}");
                     continue;
                 }
                 int gain = Mathf.Max(0, Mathf.RoundToInt(player.GetFloat(ZDOVars.s_maxHealth) - maxHealthBefore));
-                GameEventLog.Write($"Ate something: {player.GetString(ZDOVars.s_playerName, Names.UnknownPlayer)} (max health +{gain})");
+                GameEventLog.Write($"{EventName.AteSomething}: {player.GetString(ZDOVars.s_playerName, Names.UnknownPlayer)} (max health +{gain})");
             }
             LateEats.Clear();
         }

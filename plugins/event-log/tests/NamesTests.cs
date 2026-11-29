@@ -8,10 +8,10 @@ namespace ValheimDashboard.EventLog.Tests
         [Fact]
         public void Character_ReturnsTheLearnedCharacterName()
         {
-            Names.CharacterNames[1001L] = "Thor";
+            Names.CharacterNames[1001L] = Sample.Thor;
             try
             {
-                Assert.Equal("Thor", Names.Character(1001L));
+                Assert.Equal(Sample.Thor, Names.Character(1001L));
             }
             finally
             {

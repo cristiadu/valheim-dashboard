@@ -37,9 +37,6 @@ namespace ValheimDashboard.EventLog
         /// <summary>Weapons and shields put away on the back, which leave the hands empty but stay worn.</summary>
         private static readonly int[] BackSlots = { ZDOVars.s_rightBackItem, ZDOVars.s_leftBackItem };
 
-        /// <summary>Text logged for a character who wears and holds nothing.</summary>
-        private const string WearsNothing = "nothing";
-
         /// <summary>What was last seen of each player character, by object ID.</summary>
         private static readonly Dictionary<ZDOID, PlayerState> States = new Dictionary<ZDOID, PlayerState>();
 
@@ -123,11 +120,11 @@ namespace ValheimDashboard.EventLog
             }
             if (now.IsPvp != before.IsPvp)
             {
-                GameEventLog.Write($"PvP turned {(now.IsPvp ? "on" : "off")}: {name}");
+                GameEventLog.Write($"{EventName.PvPTurned} {LineWords.OnOff(now.IsPvp)}: {name}");
             }
             if (now.IsInBed && !before.IsInBed)
             {
-                GameEventLog.Write($"Went to bed: {name}");
+                GameEventLog.Write($"{EventName.WentToBed}: {name}");
             }
         }
 
@@ -152,7 +149,7 @@ namespace ValheimDashboard.EventLog
             PendingAreas.Remove(name);
             LoggedAreas[name] = area;
             string place = area == PlayerState.DungeonArea ? PlaceTracker.PlaceAt(now.Position) : null;
-            GameEventLog.Write($"Area entered: {name} {area}{(place == null ? string.Empty : $" in {place}")}");
+            GameEventLog.Write($"{EventName.AreaEntered}: {name} {area}{(place == null ? string.Empty : $" in {place}")}");
         }
 
         /// <summary>
@@ -170,7 +167,7 @@ namespace ValheimDashboard.EventLog
                 return;
             }
             LoggedPositions[name] = now.Position;
-            GameEventLog.Write($"Position: {name} {Names.MapPosition(now.Position)}");
+            GameEventLog.Write($"{EventName.Position}: {name} {Names.MapPosition(now.Position)}");
         }
 
         /// <summary>
@@ -188,7 +185,7 @@ namespace ValheimDashboard.EventLog
                 }
             }
             string fightingText = fighting.Count == 0 ? string.Empty : $" while fighting {string.Join(", ", fighting)}";
-            GameEventLog.Write($"Player died: {name} in {now.Area}{fightingText}");
+            GameEventLog.Write($"{EventName.PlayerDied}: {name} in {now.Area}{fightingText}");
         }
 
         /// <summary>Logs a trip of [name] through the portal at [position], if they landed next to one.</summary>
@@ -199,7 +196,7 @@ namespace ValheimDashboard.EventLog
                 if (Vector3.Distance(portal.GetPosition(), position) <= PortalRangeMeters)
                 {
                     string tag = portal.GetString(ZDOVars.s_tag, string.Empty);
-                    GameEventLog.Write($"Teleported: {name} to {(tag == string.Empty ? UnnamedPortal : tag)}");
+                    GameEventLog.Write($"{EventName.Teleported}: {name} to {(tag == string.Empty ? UnnamedPortal : tag)}");
                     return;
                 }
             }
@@ -222,7 +219,7 @@ namespace ValheimDashboard.EventLog
                 string gear = quality > 1 ? $"{Names.Item(item)} quality {quality}" : Names.Item(item);
                 if (SeenGear.Add($"{name}|{gear}"))
                 {
-                    GameEventLog.Write($"Gear: {name} {gear}");
+                    GameEventLog.Write($"{EventName.Gear}: {name} {gear}");
                 }
             }
         }
@@ -251,11 +248,11 @@ namespace ValheimDashboard.EventLog
                     pieces.Add(Names.Item(item));
                 }
             }
-            string wearing = pieces.Count == 0 ? WearsNothing : string.Join(", ", pieces);
+            string wearing = pieces.Count == 0 ? LineWords.Nothing : string.Join(", ", pieces);
             if (!LoggedWearing.TryGetValue(name, out string before) || before != wearing)
             {
                 LoggedWearing[name] = wearing;
-                GameEventLog.Write($"Wearing: {name} has {wearing}");
+                GameEventLog.Write($"{EventName.Wearing}: {name} has {wearing}");
             }
         }
     }

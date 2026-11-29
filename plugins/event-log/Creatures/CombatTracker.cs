@@ -9,9 +9,6 @@ namespace ValheimDashboard.EventLog
     /// </summary>
     internal static class CombatTracker
     {
-        /// <summary>Hash of the call that plays an animation, such as an attack, on every player's game.</summary>
-        private static readonly int SetTriggerHash = "SetTrigger".GetStableHashCode();
-
         /// <summary>Seconds a creature counts as fighting after its last move.</summary>
         private const float FightingSeconds = 5f;
 
@@ -27,7 +24,7 @@ namespace ValheimDashboard.EventLog
         /// <summary>Records the time of [data] when it is a creature's animation.</summary>
         public static void Read(ZRoutedRpc.RoutedRPCData data)
         {
-            if (data.m_methodHash != SetTriggerHash)
+            if (data.m_methodHash != RpcHash.SetTrigger)
             {
                 return;
             }

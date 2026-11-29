@@ -26,7 +26,7 @@ namespace ValheimDashboard.EventLog
                 string text = zdo.GetString(ZDOVars.s_text, string.Empty).Replace('\n', ' ');
                 if ((isNew || SignTexts.TryGetValue(zdo.m_uid, out string oldText) && text != oldText) && text != string.Empty)
                 {
-                    GameEventLog.Write($"Sign written: {Names.Peer(zdo.GetOwner())}: {text}");
+                    GameEventLog.Write($"{EventName.SignWritten}: {Names.Peer(zdo.GetOwner())}: {text}");
                 }
                 SignTexts[zdo.m_uid] = text;
             }
@@ -35,7 +35,7 @@ namespace ValheimDashboard.EventLog
                 int item = zdo.GetInt(ZDOVars.s_item);
                 if ((isNew || StandItems.TryGetValue(zdo.m_uid, out int oldItem) && item != oldItem) && item != 0)
                 {
-                    GameEventLog.Write($"Item hung: {Names.Item(item)} by {Names.Peer(zdo.GetOwner())}");
+                    GameEventLog.Write($"{EventName.ItemHung}: {Names.Item(item)} by {Names.Peer(zdo.GetOwner())}");
                 }
                 if (item == 0 && StandItems.TryGetValue(zdo.m_uid, out int heldItem) && heldItem != 0)
                 {
@@ -68,7 +68,7 @@ namespace ValheimDashboard.EventLog
                 bool isNewItem = isNew || before != null && now[slot] != before[slot];
                 if (isNewItem && now[slot] != 0)
                 {
-                    GameEventLog.Write($"Item hung: {Names.Item(now[slot])} by {Names.Peer(zdo.GetOwner())}");
+                    GameEventLog.Write($"{EventName.ItemHung}: {Names.Item(now[slot])} by {Names.Peer(zdo.GetOwner())}");
                 }
                 if (now[slot] == 0 && before != null && before[slot] != 0)
                 {

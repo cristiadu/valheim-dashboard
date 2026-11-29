@@ -70,7 +70,7 @@ namespace ValheimDashboard.EventLog
             string summoner = Names.Peer(isAsked ? SummonRequests[altar.m_uid].Peer : boss.GetOwner());
             if (altar != null && !bowl.m_useItemStands && bowl.m_bossItem != null)
             {
-                GameEventLog.Write($"Offered: {bowl.m_bossItem.gameObject.name} x{bowl.m_bossItems} at {Names.PrefabName(altar)} by {summoner}");
+                GameEventLog.Write($"{EventName.Offered}: {bowl.m_bossItem.gameObject.name} x{bowl.m_bossItems} at {Names.PrefabName(altar)} by {summoner}");
             }
             return summoner;
         }
@@ -85,7 +85,7 @@ namespace ValheimDashboard.EventLog
             (ZDO altar, OfferingBowl bowl) = ClosestAltar(item.GetPosition(), ItemRangeMeters, b => b.m_itemPrefab != null && b.m_itemPrefab.name == itemName);
             if (altar != null && bowl.m_bossItem != null)
             {
-                GameEventLog.Write($"Offered: {bowl.m_bossItem.gameObject.name} x{bowl.m_bossItems} at {Names.PrefabName(altar)} by {Names.Peer(item.m_uid.UserID)}");
+                GameEventLog.Write($"{EventName.Offered}: {bowl.m_bossItem.gameObject.name} x{bowl.m_bossItems} at {Names.PrefabName(altar)} by {Names.Peer(item.m_uid.UserID)}");
             }
         }
 

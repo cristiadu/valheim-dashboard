@@ -12,6 +12,12 @@ namespace ValheimDashboard.EventLog
     [HarmonyPatch]
     internal static class NetworkSenders
     {
+        /// <summary>Name of the game's call that reads the object data a connection sends.</summary>
+        private const string DataCall = "RPC_ZDOData";
+
+        /// <summary>Name of the game's call that destroys an object a connection asks to destroy.</summary>
+        private const string DestroyCall = "RPC_DestroyZDO";
+
         /// <summary>Connection that last sent each chest or item on the ground, by object ID.</summary>
         private static readonly Dictionary<ZDOID, long> Writers = new Dictionary<ZDOID, long>();
 
@@ -38,7 +44,7 @@ namespace ValheimDashboard.EventLog
 
         /// <summary>Notes the connection of the object data the server starts reading.</summary>
         [HarmonyPrefix]
-        [HarmonyPatch(typeof(ZDOMan), "RPC_ZDOData")]
+        [HarmonyPatch(typeof(ZDOMan), DataCall)]
         private static void BeforeData(ZRpc rpc)
         {
             dataSender = 0L;
@@ -53,7 +59,7 @@ namespace ValheimDashboard.EventLog
 
         /// <summary>Stops crediting object data once the server read it.</summary>
         [HarmonyPostfix]
-        [HarmonyPatch(typeof(ZDOMan), "RPC_ZDOData")]
+        [HarmonyPatch(typeof(ZDOMan), DataCall)]
         private static void AfterData()
         {
             dataSender = 0L;
@@ -83,7 +89,7 @@ namespace ValheimDashboard.EventLog
 
         /// <summary>Notes the connection whose destroy the server starts handling.</summary>
         [HarmonyPrefix]
-        [HarmonyPatch(typeof(ZDOMan), "RPC_DestroyZDO")]
+        [HarmonyPatch(typeof(ZDOMan), DestroyCall)]
         private static void BeforeDestroy(long sender)
         {
             Destroyer = sender;
@@ -91,7 +97,7 @@ namespace ValheimDashboard.EventLog
 
         /// <summary>Stops crediting destroys once the server handled them.</summary>
         [HarmonyPostfix]
-        [HarmonyPatch(typeof(ZDOMan), "RPC_DestroyZDO")]
+        [HarmonyPatch(typeof(ZDOMan), DestroyCall)]
         private static void AfterDestroy()
         {
             Destroyer = 0L;

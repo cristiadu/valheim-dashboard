@@ -23,18 +23,18 @@ namespace ValheimDashboard.EventLog
             if (Names.HasInParts<Bed>(zdo))
             {
                 state = zdo.GetString(ZDOVars.s_ownerName);
-                line = $"Bed claimed: {state}";
+                line = $"{EventName.BedClaimed}: {state}";
             }
             else if (Names.Has<TeleportWorld>(zdo))
             {
                 state = zdo.GetString(ZDOVars.s_tag);
-                line = $"Portal named: {state} by {WorkTracker.Doer(zdo)}";
+                line = $"{EventName.PortalNamed}: {state} by {WorkTracker.Doer(zdo)}";
             }
             else if (Names.HasInParts<PrivateArea>(zdo))
             {
                 SeeWardAccess(zdo);
-                state = zdo.GetBool(ZDOVars.s_enabled) ? "on" : "off";
-                line = $"Ward turned {state}: {Names.PrefabName(zdo)} by {Names.Builder(zdo)}";
+                state = LineWords.OnOff(zdo.GetBool(ZDOVars.s_enabled));
+                line = $"{EventName.WardTurned} {state}: {Names.PrefabName(zdo)} by {Names.Builder(zdo)}";
             }
             else
             {
@@ -70,14 +70,14 @@ namespace ValheimDashboard.EventLog
                 {
                     if (!before.Contains(player))
                     {
-                        GameEventLog.Write($"Ward access given: {player} on {ward}");
+                        GameEventLog.Write($"{EventName.WardAccessGiven}: {player} on {ward}");
                     }
                 }
                 foreach (string player in before)
                 {
                     if (!now.Contains(player))
                     {
-                        GameEventLog.Write($"Ward access removed: {player} on {ward}");
+                        GameEventLog.Write($"{EventName.WardAccessRemoved}: {player} on {ward}");
                     }
                 }
             }

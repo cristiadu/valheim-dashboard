@@ -46,21 +46,21 @@ namespace ValheimDashboard.EventLog
             string name = Names.PrefabName(zdo);
             if (now.Rider != 0L && now.Rider != before.Rider)
             {
-                GameEventLog.Write($"Riding: {Names.Peer(now.Rider)} on {name}");
+                GameEventLog.Write($"{EventName.Riding}: {Names.Peer(now.Rider)} on {name}");
             }
             if (now.IsSaddled && !before.IsSaddled)
             {
                 string saddle = Names.Prefab(zdo)?.GetComponent<Tameable>()?.m_saddleItem?.gameObject.name;
                 string with = saddle == null ? string.Empty : $" with {saddle}";
-                GameEventLog.Write($"Saddled: {name}{with} by {WorkTracker.Doer(zdo)}");
+                GameEventLog.Write($"{EventName.Saddled}: {name}{with} by {WorkTracker.Doer(zdo)}");
             }
             if (now.Followed != string.Empty && now.Followed != before.Followed)
             {
-                GameEventLog.Write($"Tame following: {name} follows {now.Followed}");
+                GameEventLog.Write($"{EventName.TameFollowing}: {name} follows {now.Followed}");
             }
             if (now.IsPulled && !before.IsPulled)
             {
-                GameEventLog.Write($"Pulling cart: {Names.Peer(zdo.GetOwner())} with {name}");
+                GameEventLog.Write($"{EventName.PullingCart}: {Names.Peer(zdo.GetOwner())} with {name}");
             }
         }
     }

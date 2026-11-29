@@ -100,13 +100,13 @@ namespace ValheimDashboard.EventLog
                     if (oldLabel != sign.Text)
                     {
                         Labels[chest] = sign.Text;
-                        GameEventLog.Write($"Chest label: {chest} {sign.Text}");
+                        GameEventLog.Write($"{EventName.ChestLabel}: {chest} {sign.Text}");
                     }
                 }
                 else if (isLabeled)
                 {
                     Labels.Remove(chest);
-                    GameEventLog.Write($"Chest unlabeled: {chest}");
+                    GameEventLog.Write($"{EventName.ChestUnlabeled}: {chest}");
                 }
             }
         }

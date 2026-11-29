@@ -169,7 +169,7 @@ namespace ValheimDashboard.EventLog
             {
                 return;
             }
-            string pickedUp = LoadItem(item).m_pickedUp ? "Picked up again" : "Picked up";
+            string pickedUp = PickupName(LoadItem(item).m_pickedUp);
             GameEventLog.Write($"{pickedUp}: {Names.PrefabName(item)} x{before - stack} by {peer.m_playerName} (item {item.m_uid}+{stack})");
         }
 
@@ -205,7 +205,7 @@ namespace ValheimDashboard.EventLog
                 NoteSpill(zdo.GetPosition());
                 if (chest.Line != null)
                 {
-                    GameEventLog.Write($"Chest removed: {zdo.m_uid}");
+                    GameEventLog.Write($"{EventName.ChestRemoved}: {zdo.m_uid}");
                 }
             }
             PickedStates.Remove(zdo.m_uid);
@@ -255,7 +255,7 @@ namespace ValheimDashboard.EventLog
             }
             Dictionary<string, int> counts = CountItems(data);
             bool isTombstone = Names.Has<TombStone>(chest);
-            string line = isTombstone ? null : $"Chest: {chest.m_uid} {Names.PrefabName(chest)} at {Names.MapPosition(chest.GetPosition())} built by {Names.Builder(chest)} holds {ItemList(counts)}";
+            string line = isTombstone ? null : $"{EventName.Chest}: {chest.m_uid} {Names.PrefabName(chest)} at {Names.MapPosition(chest.GetPosition())} built by {Names.Builder(chest)} holds {ItemList(counts)}";
             ChestContents[chest.m_uid] = (data, counts, line);
             if (line != null && line != before.Line)
             {
@@ -283,7 +283,7 @@ namespace ValheimDashboard.EventLog
                 before.TryGetValue(item.Key, out int oldCount);
                 if (item.Value > oldCount)
                 {
-                    GameEventLog.Write($"Stored: {item.Key} x{item.Value - oldCount} in {chestName} by {player}");
+                    GameEventLog.Write($"{EventName.Stored}: {item.Key} x{item.Value - oldCount} in {chestName} by {player}");
                 }
             }
             foreach (KeyValuePair<string, int> item in before)
@@ -291,7 +291,7 @@ namespace ValheimDashboard.EventLog
                 now.TryGetValue(item.Key, out int newCount);
                 if (item.Value > newCount)
                 {
-                    GameEventLog.Write($"Taken: {item.Key} x{item.Value - newCount} from {chestName} by {player}");
+                    GameEventLog.Write($"{EventName.Taken}: {item.Key} x{item.Value - newCount} from {chestName} by {player}");
                 }
             }
         }
@@ -305,7 +305,7 @@ namespace ValheimDashboard.EventLog
         {
             string player = Names.Peer(NetworkSenders.Destroyer != 0L ? NetworkSenders.Destroyer : tombstone.GetOwner());
             LogChanges(Names.PrefabName(tombstone), player, left ?? new Dictionary<string, int>(), new Dictionary<string, int>());
-            GameEventLog.Write($"Tombstone gone: {tombstone.GetString(ZDOVars.s_ownerName, Names.UnknownPlayer)} by {player}");
+            GameEventLog.Write($"{EventName.TombstoneGone}: {tombstone.GetString(ZDOVars.s_ownerName, Names.UnknownPlayer)} by {player}");
         }
 
         /// <summary>
@@ -319,7 +319,7 @@ namespace ValheimDashboard.EventLog
                 now.TryGetValue(item.Key, out int newCount);
                 if (item.Value > newCount)
                 {
-                    GameEventLog.Write($"Obliterated: {item.Key} x{item.Value - newCount} in {chestName} by {player}");
+                    GameEventLog.Write($"{EventName.Obliterated}: {item.Key} x{item.Value - newCount} in {chestName} by {player}");
                 }
             }
         }
@@ -340,7 +340,7 @@ namespace ValheimDashboard.EventLog
                 return;
             }
             string owner = tombstone.GetString(ZDOVars.s_ownerName, Names.UnknownPlayer);
-            GameEventLog.Write($"Tombstone: {owner} at {Names.MapPosition(tombstone.GetPosition())} holds {ItemList(CountItems(data))}");
+            GameEventLog.Write($"{EventName.Tombstone}: {owner} at {Names.MapPosition(tombstone.GetPosition())} holds {ItemList(CountItems(data))}");
         }
 
         /// <summary>Returns [counts] as a line, for example <c>Wood x20, Stone x3</c>, or <c>nothing</c>.</summary>
@@ -351,7 +351,13 @@ namespace ValheimDashboard.EventLog
             {
                 items.Add($"{item.Key} x{item.Value}");
             }
-            return items.Count == 0 ? "nothing" : string.Join(", ", items);
+            return items.Count == 0 ? LineWords.Nothing : string.Join(", ", items);
+        }
+
+        /// <summary>Returns the event name for an item pickup, depending on whether a player carried the item before.</summary>
+        private static string PickupName(bool wasCarried)
+        {
+            return wasCarried ? EventName.PickedUpAgain : EventName.PickedUp;
         }
 
         /// <summary>Returns true when the chest, cart or ship [uid] has had its contents logged.</summary>
@@ -403,7 +409,7 @@ namespace ValheimDashboard.EventLog
             {
                 return;
             }
-            GameEventLog.Write($"Dropped: {Names.PrefabName(item)} x{itemData.m_stack} by {dropper.m_playerName} (item {item.m_uid})");
+            GameEventLog.Write($"{EventName.Dropped}: {Names.PrefabName(item)} x{itemData.m_stack} by {dropper.m_playerName} (item {item.m_uid})");
         }
 
         /// <summary>
@@ -419,7 +425,7 @@ namespace ValheimDashboard.EventLog
             {
                 return;
             }
-            string pickedUp = itemData.m_pickedUp ? "Picked up again" : "Picked up";
+            string pickedUp = PickupName(itemData.m_pickedUp);
             string line = $"{pickedUp}: {Names.PrefabName(item)} x{itemData.m_stack} by {peer.m_playerName} (item {item.m_uid})";
             Dictionary<ZDOID, int> piles = MergePilesOf(item, itemData);
             if (piles.Count == 0)
@@ -558,7 +564,7 @@ namespace ValheimDashboard.EventLog
                 player = Names.Peer(plant.GetOwner());
             }
             PickedBy.Remove(plant.m_uid);
-            GameEventLog.Write($"Harvested: {Names.PrefabName(plant)} by {player}");
+            GameEventLog.Write($"{EventName.Harvested}: {Names.PrefabName(plant)} by {player}");
         }
     }
 }

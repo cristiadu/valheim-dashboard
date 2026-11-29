@@ -51,16 +51,16 @@ namespace ValheimDashboard.EventLog
             switch (type)
             {
                 case Talker.Type.Ping:
-                    GameEventLog.Write($"Ping: {sender} at {Mathf.RoundToInt(position.x)} {Mathf.RoundToInt(position.z)}");
+                    GameEventLog.Write($"{EventName.Ping}: {sender} at {Mathf.RoundToInt(position.x)} {Mathf.RoundToInt(position.z)}");
                     break;
                 case Talker.Type.Shout:
-                    GameEventLog.Write($"Chat: {sender} shouted: {text}");
+                    GameEventLog.Write($"{EventName.Chat}: {sender} shouted: {text}");
                     break;
                 case Talker.Type.Whisper:
-                    GameEventLog.Write($"Chat: {sender} whispered: {text}");
+                    GameEventLog.Write($"{EventName.Chat}: {sender} whispered: {text}");
                     break;
                 default:
-                    GameEventLog.Write($"Chat: {sender} said: {text}");
+                    GameEventLog.Write($"{EventName.Chat}: {sender} said: {text}");
                     break;
             }
         }

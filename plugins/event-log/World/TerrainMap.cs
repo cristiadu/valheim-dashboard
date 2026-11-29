@@ -10,12 +10,6 @@ namespace ValheimDashboard.EventLog
     /// </summary>
     internal static class TerrainMap
     {
-        /// <summary>Side of one map square, in meters. Matches the dashboard's explored squares.</summary>
-        private const int SquareMeters = 32;
-
-        /// <summary>Distance from the world's center to its outer edge, in meters.</summary>
-        private const float WorldRadiusMeters = WorldGenerator.waterEdge;
-
         /// <summary>Letter for a square under water, whatever its biome.</summary>
         private const char WaterLetter = '~';
 
@@ -38,27 +32,26 @@ namespace ValheimDashboard.EventLog
                 return;
             }
             isWritten = true;
-            int first = -Mathf.CeilToInt(WorldRadiusMeters / SquareMeters);
+            int first = MapGrid.FirstSquare();
             int last = -first - 1;
-            StringBuilder text = new StringBuilder();
-            text.Append($"squareMeters {SquareMeters} first {first}\n");
+            StringBuilder text = new StringBuilder(MapGrid.Header(first));
             for (int row = last; row >= first; row--)
             {
                 for (int column = first; column <= last; column++)
                 {
-                    text.Append(Letter((column + 0.5f) * SquareMeters, (row + 0.5f) * SquareMeters));
+                    text.Append(Letter((column + 0.5f) * MapGrid.SquareMeters, (row + 0.5f) * MapGrid.SquareMeters));
                 }
                 text.Append('\n');
             }
             string path = Path.Combine(Path.GetDirectoryName(logPath), $"terrain-{ZNet.instance.GetWorldName()}.txt");
             File.WriteAllText(path, text.ToString());
-            GameEventLog.Write($"Terrain written: {path}");
+            GameEventLog.Write($"{EventName.TerrainWritten}: {path}");
         }
 
         /// <summary>Returns the letter for the spot [x] meters east and [z] meters north of the world's center.</summary>
         private static char Letter(float x, float z)
         {
-            if (x * x + z * z > WorldRadiusMeters * WorldRadiusMeters)
+            if (x * x + z * z > MapGrid.WorldRadiusMeters * MapGrid.WorldRadiusMeters)
             {
                 return OutsideLetter;
             }

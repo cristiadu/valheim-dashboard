@@ -9,6 +9,9 @@ namespace ValheimDashboard.EventLog
     /// </summary>
     internal static class ConsoleWindow
     {
+        /// <summary>Windows library that holds the console calls.</summary>
+        private const string Kernel32 = "kernel32.dll";
+
         /// <summary>Handle number of the console's input, as GetStdHandle takes it.</summary>
         private const int StdInputHandle = -10;
 
@@ -19,15 +22,15 @@ namespace ValheimDashboard.EventLog
         private const uint ExtendedFlags = 0x0080;
 
         /// <summary>Windows call that returns one of the process's console handles.</summary>
-        [DllImport("kernel32.dll")]
+        [DllImport(Kernel32)]
         private static extern IntPtr GetStdHandle(int handleNumber);
 
         /// <summary>Windows call that reads a console's mode flags.</summary>
-        [DllImport("kernel32.dll")]
+        [DllImport(Kernel32)]
         private static extern bool GetConsoleMode(IntPtr console, out uint mode);
 
         /// <summary>Windows call that sets a console's mode flags.</summary>
-        [DllImport("kernel32.dll")]
+        [DllImport(Kernel32)]
         private static extern bool SetConsoleMode(IntPtr console, uint mode);
 
         /// <summary>Stops clicks from selecting text in the console. Does nothing when the server has no console.</summary>
