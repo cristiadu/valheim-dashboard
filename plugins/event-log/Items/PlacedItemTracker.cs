@@ -26,7 +26,7 @@ namespace ValheimDashboard.EventLog
                 string text = zdo.GetString(ZDOVars.s_text, string.Empty).Replace('\n', ' ');
                 if ((isNew || SignTexts.TryGetValue(zdo.m_uid, out string oldText) && text != oldText) && text != string.Empty)
                 {
-                    GameEventLog.Write($"Sign written: {Names.Peer(zdo.GetOwner())}: {text}");
+                    GameEventLog.Write($"{EventName.SignWritten}: {Names.Peer(zdo.GetOwner())}: {text}");
                 }
                 SignTexts[zdo.m_uid] = text;
             }

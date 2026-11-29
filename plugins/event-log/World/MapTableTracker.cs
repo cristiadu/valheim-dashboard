@@ -67,7 +67,7 @@ namespace ValheimDashboard.EventLog
             {
                 if (writing.Exception == null)
                 {
-                    GameEventLog.Write($"Map table written: {writing.Result}");
+                    GameEventLog.Write($"{EventName.MapTableWritten}: {writing.Result}");
                 }
                 writing = null;
             }

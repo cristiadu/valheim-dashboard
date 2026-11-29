@@ -52,7 +52,7 @@ namespace ValheimDashboard.EventLog
             }
             string path = Path.Combine(Path.GetDirectoryName(logPath), $"terrain-{ZNet.instance.GetWorldName()}.txt");
             File.WriteAllText(path, text.ToString());
-            GameEventLog.Write($"Terrain written: {path}");
+            GameEventLog.Write($"{EventName.TerrainWritten}: {path}");
         }
 
         /// <summary>Returns the letter for the spot [x] meters east and [z] meters north of the world's center.</summary>

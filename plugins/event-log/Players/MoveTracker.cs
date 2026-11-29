@@ -125,7 +125,7 @@ namespace ValheimDashboard.EventLog
             nextLogTime = Time.time + LogIntervalSeconds;
             foreach (KeyValuePair<(string Character, string Move), int> entry in Counts)
             {
-                GameEventLog.Write($"Moves: {entry.Key.Character} {entry.Key.Move} x{entry.Value}");
+                GameEventLog.Write($"{EventName.Moves}: {entry.Key.Character} {entry.Key.Move} x{entry.Value}");
             }
             Counts.Clear();
         }

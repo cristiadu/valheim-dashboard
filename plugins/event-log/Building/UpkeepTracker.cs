@@ -29,7 +29,7 @@ namespace ValheimDashboard.EventLog
                 string doer = WorkTracker.Doer(zdo);
                 for (int i = 0; i < added; i++)
                 {
-                    GameEventLog.Write($"Fueled: {Names.PrefabName(zdo)} by {doer}");
+                    GameEventLog.Write($"{EventName.Fueled}: {Names.PrefabName(zdo)} by {doer}");
                 }
                 Fuels[zdo.m_uid] = fuel;
             }
@@ -38,7 +38,7 @@ namespace ValheimDashboard.EventLog
                 byte[] map = zdo.GetByteArray(ZDOVars.s_data);
                 if (Maps.TryGetValue(zdo.m_uid, out byte[] before) && map != null && map != before)
                 {
-                    GameEventLog.Write($"Map shared: {WorkTracker.Doer(zdo)} at {Names.PrefabName(zdo)}");
+                    GameEventLog.Write($"{EventName.MapShared}: {WorkTracker.Doer(zdo)} at {Names.PrefabName(zdo)}");
                 }
                 Maps[zdo.m_uid] = map;
             }
@@ -65,7 +65,7 @@ namespace ValheimDashboard.EventLog
             float health = zdo.GetFloat(ZDOVars.s_health, Names.Prefab(zdo).GetComponent<WearNTear>().m_health);
             if (Healths.TryGetValue(zdo.m_uid, out float before) && health > before)
             {
-                GameEventLog.Write($"Repaired: {Names.PrefabName(zdo)} by {WorkTracker.Doer(zdo)}");
+                GameEventLog.Write($"{EventName.Repaired}: {Names.PrefabName(zdo)} by {WorkTracker.Doer(zdo)}");
             }
             Healths[zdo.m_uid] = health;
         }

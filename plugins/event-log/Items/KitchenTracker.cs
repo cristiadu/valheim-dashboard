@@ -70,11 +70,11 @@ namespace ValheimDashboard.EventLog
             bool isRefilled = content != 0 && startTicks != before.StartTicks && IsReady(fermenter, before.StartTicks);
             if (isKnown && before.Item != 0 && (content == 0 || isRefilled))
             {
-                GameEventLog.Write($"Mead tapped: {MeadOf(fermenter, before.Item)} from {Names.PrefabName(zdo)} by {WorkTracker.Doer(zdo)}");
+                GameEventLog.Write($"{EventName.MeadTapped}: {MeadOf(fermenter, before.Item)} from {Names.PrefabName(zdo)} by {WorkTracker.Doer(zdo)}");
             }
             if (isKnown && content != 0 && (before.Item == 0 || isRefilled))
             {
-                GameEventLog.Write($"Fermenting: {Names.Item(content)} in {Names.PrefabName(zdo)} by {WorkTracker.Doer(zdo)}");
+                GameEventLog.Write($"{EventName.Fermenting}: {Names.Item(content)} in {Names.PrefabName(zdo)} by {WorkTracker.Doer(zdo)}");
             }
             if (content == 0)
             {
@@ -98,7 +98,7 @@ namespace ValheimDashboard.EventLog
                 else if (since >= 0f && Time.time - since >= ReadySeconds)
                 {
                     ReadySince[zdo.m_uid] = -1f;
-                    GameEventLog.Write($"Mead ready: {MeadOf(fermenter, content)} in {Names.PrefabName(zdo)}");
+                    GameEventLog.Write($"{EventName.MeadReady}: {MeadOf(fermenter, content)} in {Names.PrefabName(zdo)}");
                 }
             }
         }
@@ -153,7 +153,7 @@ namespace ValheimDashboard.EventLog
                     conversion => conversion.m_from.gameObject.name == was || conversion.m_to.gameObject.name == was);
                 if (station.m_conversion.Exists(conversion => conversion.m_from.gameObject.name == item))
                 {
-                    GameEventLog.Write($"Cooking: {item} {on} {fillers[slot]}");
+                    GameEventLog.Write($"{EventName.Cooking}: {item} {on} {fillers[slot]}");
                 }
                 else if (station.m_conversion.Exists(conversion => conversion.m_to.gameObject.name == item))
                 {
@@ -161,7 +161,7 @@ namespace ValheimDashboard.EventLog
                 }
                 else if (isBurnt && burnt != null)
                 {
-                    GameEventLog.Write($"Burnt: {burnt.m_from.gameObject.name} {on} {fillers[slot]}");
+                    GameEventLog.Write($"{EventName.Burnt}: {burnt.m_from.gameObject.name} {on} {fillers[slot]}");
                 }
             }
             Slots[zdo.m_uid] = now;

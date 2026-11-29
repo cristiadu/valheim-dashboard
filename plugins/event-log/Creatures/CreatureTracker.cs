@@ -47,15 +47,15 @@ namespace ValheimDashboard.EventLog
             string creature = Names.PrefabName(zdo);
             if (isNew && isTame)
             {
-                GameEventLog.Write(Names.Has<Growup>(zdo) ? $"Tame born: {creature}" : $"Tame grew up: {creature}");
+                GameEventLog.Write(Names.Has<Growup>(zdo) ? $"{EventName.TameBorn}: {creature}" : $"{EventName.TameGrewUp}: {creature}");
             }
             else if (TameStates.TryGetValue(zdo.m_uid, out bool wasTame) && isTame && !wasTame)
             {
-                GameEventLog.Write($"Tamed: {creature}");
+                GameEventLog.Write($"{EventName.Tamed}: {creature}");
             }
             if (TameNames.TryGetValue(zdo.m_uid, out string oldName) && name != oldName && name != string.Empty)
             {
-                GameEventLog.Write($"Pet named: {creature} {name}");
+                GameEventLog.Write($"{EventName.PetNamed}: {creature} {name}");
             }
             TameStates[zdo.m_uid] = isTame;
             TameNames[zdo.m_uid] = name;
@@ -92,11 +92,11 @@ namespace ValheimDashboard.EventLog
             int level = zdo.GetInt(ZDOVars.s_level, 1);
             if (attackers.Count > 0)
             {
-                GameEventLog.Write($"Creature killed: {creature} level {level} by {string.Join(", ", attackers)}");
+                GameEventLog.Write($"{EventName.CreatureKilled}: {creature} level {level} by {string.Join(", ", attackers)}");
             }
             else if (zdo.GetBool(ZDOVars.s_tamed))
             {
-                GameEventLog.Write($"Tame died: {creature} {zdo.GetString(ZDOVars.s_tamedName, string.Empty)}".TrimEnd());
+                GameEventLog.Write($"{EventName.TameDied}: {creature} {zdo.GetString(ZDOVars.s_tamedName, string.Empty)}".TrimEnd());
             }
         }
     }

@@ -131,12 +131,12 @@ namespace ValheimDashboard.EventLog
         {
             if (item.Level <= 1)
             {
-                GameEventLog.Write($"Made: {item.Item} x{count} by {item.Crafter}");
+                GameEventLog.Write($"{EventName.Made}: {item.Item} x{count} by {item.Crafter}");
                 return;
             }
             for (int i = 0; i < count; i++)
             {
-                GameEventLog.Write($"Upgraded: {item.Item} to level {item.Level} by {item.Crafter}");
+                GameEventLog.Write($"{EventName.Upgraded}: {item.Item} to level {item.Level} by {item.Crafter}");
             }
         }
     }

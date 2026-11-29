@@ -18,7 +18,7 @@ namespace ValheimDashboard.EventLog
             long steerer = zdo.GetLong(ZDOVars.s_user, 0L);
             if (Steerers.TryGetValue(zdo.m_uid, out long before) && before != steerer && steerer != 0L)
             {
-                GameEventLog.Write($"Sailing: {Names.Character(steerer)} on {Names.PrefabName(zdo)}");
+                GameEventLog.Write($"{EventName.Sailing}: {Names.Character(steerer)} on {Names.PrefabName(zdo)}");
             }
             Steerers[zdo.m_uid] = steerer;
         }

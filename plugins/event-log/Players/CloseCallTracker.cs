@@ -61,7 +61,7 @@ namespace ValheimDashboard.EventLog
                 Lows.Remove(uid);
                 string name = player.GetString(ZDOVars.s_playerName, Names.UnknownPlayer);
                 string fightingText = low.Fighting.Count == 0 ? string.Empty : $" while fighting {string.Join(", ", low.Fighting)}";
-                GameEventLog.Write($"Close call: {name} down to {Mathf.CeilToInt(low.Health)} of {Mathf.RoundToInt(low.MaxHealth)} health in {low.Area}{fightingText}");
+                GameEventLog.Write($"{EventName.CloseCall}: {name} down to {Mathf.CeilToInt(low.Health)} of {Mathf.RoundToInt(low.MaxHealth)} health in {low.Area}{fightingText}");
             }
         }
 

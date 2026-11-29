@@ -124,7 +124,7 @@ namespace ValheimDashboard.EventLog
             int ammo = turret.GetInt(ZDOVars.s_ammo);
             if (Ammo.TryGetValue(turret.m_uid, out int before) && ammo > before)
             {
-                GameEventLog.Write($"Loaded: {turret.GetString(ZDOVars.s_ammoType)} x{ammo - before} in {Names.PrefabName(turret)} by {Doer(turret)}");
+                GameEventLog.Write($"{EventName.Loaded}: {turret.GetString(ZDOVars.s_ammoType)} x{ammo - before} in {Names.PrefabName(turret)} by {Doer(turret)}");
             }
             Ammo[turret.m_uid] = ammo;
         }
@@ -137,11 +137,11 @@ namespace ValheimDashboard.EventLog
             Ammo.Remove(zdo.m_uid);
             if (Names.Has<TreeBase>(zdo))
             {
-                GameEventLog.Write($"Tree cut: {Names.PrefabName(zdo)} by {Doer(zdo)}");
+                GameEventLog.Write($"{EventName.TreeCut}: {Names.PrefabName(zdo)} by {Doer(zdo)}");
             }
             else if (Names.Has<MineRock5>(zdo))
             {
-                GameEventLog.Write($"Rock mined: {Names.PrefabName(zdo)} by {Doer(zdo)}");
+                GameEventLog.Write($"{EventName.RockMined}: {Names.PrefabName(zdo)} by {Doer(zdo)}");
             }
             AskedBy.Remove(zdo.m_uid);
         }

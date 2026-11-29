@@ -29,7 +29,7 @@ namespace ValheimDashboard.EventLog
             Vector2s zone = ZoneSystem.GetZone(position);
             if (offset.magnitude <= reach && Found.Add($"{name}|{zone.x}|{zone.y}"))
             {
-                GameEventLog.Write($"Place found: {place.m_location.m_prefabName} at {Names.MapPosition(place.m_position)} by {name}");
+                GameEventLog.Write($"{EventName.PlaceFound}: {place.m_location.m_prefabName} at {Names.MapPosition(place.m_position)} by {name}");
             }
         }
 

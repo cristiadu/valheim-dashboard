@@ -126,7 +126,7 @@ namespace ValheimDashboard.EventLog
             }
             foreach (KeyValuePair<(string Player, string Piece), int> shape in shaped)
             {
-                GameEventLog.Write($"Terrain: {shape.Key.Piece} x{shape.Value} by {shape.Key.Player}");
+                GameEventLog.Write($"{EventName.Terrain}: {shape.Key.Piece} x{shape.Value} by {shape.Key.Player}");
             }
             ChangedGround.Clear();
             Plants.Clear();

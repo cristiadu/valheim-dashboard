@@ -33,7 +33,7 @@ namespace ValheimDashboard.EventLog
             string launched = Names.Has<Projectile>(zdo) ? zdo.GetString(ZDOVars.s_visual) : string.Empty;
             if (launched != string.Empty || itemsByProjectile.TryGetValue(zdo.GetPrefab(), out launched))
             {
-                GameEventLog.Write($"Shot: {launched} by {Names.Peer(zdo.m_uid.UserID)}");
+                GameEventLog.Write($"{EventName.Shot}: {launched} by {Names.Peer(zdo.m_uid.UserID)}");
             }
         }
 

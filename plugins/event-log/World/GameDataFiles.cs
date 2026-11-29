@@ -120,16 +120,16 @@ namespace ValheimDashboard.EventLog
                     }
                 }
             }
-            Write(logPath, ItemStacksFileName, stacks, "Item stacks");
-            Write(logPath, PieceCostsFileName, costs, "Piece costs");
-            Write(logPath, CraftCostsFileName, crafts, "Craft costs");
-            Write(logPath, FoodsFileName, foods, "Foods");
+            Write(logPath, ItemStacksFileName, stacks, EventName.ItemStacksWritten);
+            Write(logPath, PieceCostsFileName, costs, EventName.PieceCostsWritten);
+            Write(logPath, CraftCostsFileName, crafts, EventName.CraftCostsWritten);
+            Write(logPath, FoodsFileName, foods, EventName.FoodsWritten);
             foreach (RandomEvent raid in RandEventSystem.instance.m_events)
             {
                 AppendName(names, raid.m_name, raid.m_startMessage);
             }
-            Write(logPath, FireFuelsFileName, fuels, "Fire fuels");
-            Write(logPath, GameNamesFileName, names, "Game names");
+            Write(logPath, FireFuelsFileName, fuels, EventName.FireFuelsWritten);
+            Write(logPath, GameNamesFileName, names, EventName.GameNamesWritten);
         }
 
         /// <summary>Returns what [requirements] take at item level [level], for example <c>Wood x2, Stone x3</c>, or nothing.</summary>
@@ -160,12 +160,12 @@ namespace ValheimDashboard.EventLog
             }
         }
 
-        /// <summary>Writes [text] to the file [fileName] next to the log at [logPath], and logs that [what] was written.</summary>
-        private static void Write(string logPath, string fileName, StringBuilder text, string what)
+        /// <summary>Writes [text] to the file [fileName] next to the log at [logPath], and logs [eventName] with where it went.</summary>
+        private static void Write(string logPath, string fileName, StringBuilder text, string eventName)
         {
             string path = Path.Combine(Path.GetDirectoryName(logPath), fileName);
             File.WriteAllText(path, text.ToString());
-            GameEventLog.Write($"{what} written: {path}");
+            GameEventLog.Write($"{eventName}: {path}");
         }
     }
 }

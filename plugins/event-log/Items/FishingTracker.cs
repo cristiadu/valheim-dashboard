@@ -70,7 +70,7 @@ namespace ValheimDashboard.EventLog
         {
             if (bait != string.Empty)
             {
-                GameEventLog.Write($"Bait used: {bait} by {Names.Peer(player)}");
+                GameEventLog.Write($"{EventName.BaitUsed}: {bait} by {Names.Peer(player)}");
             }
         }
     }
