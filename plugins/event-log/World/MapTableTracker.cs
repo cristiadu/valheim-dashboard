@@ -14,9 +14,6 @@ namespace ValheimDashboard.EventLog
     /// </summary>
     internal static class MapTableTracker
     {
-        /// <summary>Side of one map square, in meters. Matches the terrain file and the dashboard's explored squares.</summary>
-        private const int SquareMeters = 32;
-
         /// <summary>Meters one pixel of the game's map covers, when the server has no map of its own to ask.</summary>
         private const float DefaultPixelMeters = 12f;
 
@@ -89,7 +86,7 @@ namespace ValheimDashboard.EventLog
         /// </summary>
         internal static string Write(List<byte[]> maps, float pixelMeters, string path)
         {
-            int first = -Mathf.CeilToInt(WorldGenerator.waterEdge / SquareMeters);
+            int first = MapGrid.FirstSquare();
             int side = -2 * first;
             bool[] explored = new bool[side * side];
             Dictionary<string, string> pins = new Dictionary<string, string>();
@@ -97,7 +94,7 @@ namespace ValheimDashboard.EventLog
             {
                 Read(map, pixelMeters, first, side, explored, pins);
             }
-            StringBuilder text = new StringBuilder($"squareMeters {SquareMeters} first {first}\n");
+            StringBuilder text = new StringBuilder(MapGrid.Header(first));
             for (int row = side - 1; row >= 0; row--)
             {
                 for (int column = 0; column < side; column++)
@@ -133,8 +130,8 @@ namespace ValheimDashboard.EventLog
                     {
                         continue;
                     }
-                    int column = Mathf.FloorToInt((x - size / 2 + 0.5f) * pixelMeters / SquareMeters) - first;
-                    int row = Mathf.FloorToInt((y - size / 2 + 0.5f) * pixelMeters / SquareMeters) - first;
+                    int column = Mathf.FloorToInt((x - size / 2 + 0.5f) * pixelMeters / MapGrid.SquareMeters) - first;
+                    int row = Mathf.FloorToInt((y - size / 2 + 0.5f) * pixelMeters / MapGrid.SquareMeters) - first;
                     if (column >= 0 && column < side && row >= 0 && row < side)
                     {
                         explored[row * side + column] = true;
