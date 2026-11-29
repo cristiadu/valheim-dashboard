@@ -1,4 +1,4 @@
-import { OnOff, heldItemsOf, playerOf } from '#/fields';
+import { heldItemsOf, playerOf } from '#/fields';
 import type { Matcher } from '#/models';
 import {
   CHEST_CONTENTS_PATTERN,
@@ -15,8 +15,7 @@ import {
 } from '#/patterns';
 
 /** A player given access to a ward, or access taken away. */
-export const WardAccessChange = { Given: 'given', Removed: 'removed' } as const;
-export type WardAccessChange = (typeof WardAccessChange)[keyof typeof WardAccessChange];
+export type WardAccessChange = 'given' | 'removed';
 
 /** Messages about pieces built and destroyed, portals, wards, repairs, fires and chests. */
 export const BUILDING_MATCHERS: readonly Matcher[] = [
@@ -39,7 +38,7 @@ export const BUILDING_MATCHERS: readonly Matcher[] = [
       timeUtc,
       ward: groups.ward!,
       builder: playerOf(groups.builder),
-      isOn: groups.state === OnOff.On,
+      isOn: groups.state === 'on',
     }),
   },
   {
@@ -50,7 +49,7 @@ export const BUILDING_MATCHERS: readonly Matcher[] = [
       player: groups.player!,
       ward: groups.ward!,
       builder: playerOf(groups.builder),
-      isGiven: groups.change === WardAccessChange.Given,
+      isGiven: groups.change === 'given',
     }),
   },
   {
