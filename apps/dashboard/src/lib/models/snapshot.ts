@@ -160,6 +160,8 @@ export type Snapshot = {
   sources: Record<string, SourceLines>;
   /** Map squares each character has walked through, by character name, as `x,z` square numbers. */
   explored: Record<string, string[]>;
+  /** Map squares the map tables show as explored, from the plugin's map table file, as `x,z` square numbers. */
+  tableExplored: string[];
   /** Where each character was last seen, by character name. */
   positions: Record<string, MapPoint>;
   /** Every chest, cart and ship of the current run, by the ID the plugin logs. */

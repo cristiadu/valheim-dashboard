@@ -212,14 +212,23 @@ flowchart LR
 
 Building and planting take out what the piece costs, from `piece-costs.txt` (`wood_floor Wood x2`). Crafting takes
 out what the recipe costs, from `craft-costs.txt` (`ArrowWood 1 20 Wood x8`). The plugin writes both next to
-`logs.txt` on each start. A craft is only seen once the made item reaches a chest or the ground, so the guess can
-be off. Gear worn now always stays in the bag.
+`logs.txt` on each start. A craft is only seen once the made item reaches a chest, so the guess can be off. Gear
+worn now always stays in the bag.
 
 When something leaves the bag, or is first seen worn, and the bag never had it, it was crafted where the server
 couldn't see. If it has a recipe, one craft's cost comes out and what it made goes in, so shooting 2 fire arrows
 from an empty bag takes 8 wood, 8 resin and 2 feathers and leaves 18 arrows. Storing is different: a player who
 stores what they made puts the whole pile in the chest, so nothing of it stays in the bag. A `Made` line that
-comes later for those same items doesn't pay again.
+comes later for those same items doesn't pay again. Plugins before 3.0.0 also counted a crafted item dropped on the
+ground as made, so a `Made` line within 5 seconds of the crafter dropping as many of that item is the drop, and is
+skipped.
+
+A death empties the bag into the tombstone. Gear the player still wears that the tombstone doesn't hold stayed on
+them, as in a world that keeps equipment on death, so it stays in the bag. Since plugin 3.0.0 each item taken from a
+tombstone has its own `Taken` line, so it goes to whoever took it.
+
+Ammo loaded into a turret, an altar's offering, a saddle put on a tame and bait a fish took come out of the bag too.
+Shaping the ground costs what the shape's piece costs, from `piece-costs.txt` (`raise Stone x4`).
 
 A meal takes food out. When the log only says `Ate something`, it is the food the player carries most of,
 skipping foods eaten in the last 20 minutes, since a food still in effect can't be eaten again. The line also
@@ -429,9 +438,11 @@ flowchart LR
   levi["Leviathan: 5273:4410 at -1520 2210"] --> leviathans[Leviathan by ID]
   gone["Leviathan gone: 5273:4410"] --> leviathans
   terrain["terrain-Cotil.txt, once per world"] --> land[Terrain color of each explored square]
+  table["map-table-Cotil.txt, when a map table changes"] --> explored[Squares the map tables show]
 ```
 
-A position marks its whole 32 m square as explored. Chest IDs last until the server stops, and every run lists
+A position marks its whole 32 m square as explored. So does every square any map table shows as explored, which
+covers land players added to a table while nothing was logging. Chest IDs last until the server stops, and every run lists
 all chests again, so a new run starts the chest list over. A chest keeps its builder when a later line doesn't
 know it. The plugin writes the terrain file once per world
 from the game's own world generator, and the map colors only squares someone walked.
@@ -543,6 +554,7 @@ Every log lives in `C:\Valheim Server`.
 | `updater-state.json` | The Updater window: commits of the running dashboard and the installed plugin |
 | `zrok.log` | zrok's output while it shares the link |
 | `terrain-<world>.txt` | The event log plugin, once per world: the land type of every 32 m square |
+| `map-table-<world>.txt` | The event log plugin, whenever a map table changes: every 32 m square any table shows as explored, and its pins |
 | `item-stacks.txt` | The event log plugin, once per start: the most of each item one slot holds |
 | `piece-costs.txt` | The event log plugin, once per start: what building each piece takes |
 | `craft-costs.txt` | The event log plugin, once per start: what crafting or upgrading each item takes |

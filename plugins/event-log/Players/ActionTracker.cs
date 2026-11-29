@@ -20,6 +20,12 @@ namespace ValheimDashboard.EventLog
         /// <summary>Hash of the call that plays an animation on every player's game.</summary>
         private static readonly int SetTriggerHash = "SetTrigger".GetStableHashCode();
 
+        /// <summary>Hash of the call a player sends to the game that runs a feast to eat a portion of it.</summary>
+        private static readonly int TryEatHash = "RPC_TryEat".GetStableHashCode();
+
+        /// <summary>Hash of the call the game that runs a feast sends to every player when a portion is eaten.</summary>
+        private static readonly int FeastEatenHash = "RPC_OnEat".GetStableHashCode();
+
         /// <summary>Hash of the call a player's game sends to the server to find the place a stone marks.</summary>
         private static readonly int DiscoverLocationHash = "RPC_DiscoverClosestLocation".GetStableHashCode();
 
@@ -44,6 +50,9 @@ namespace ValheimDashboard.EventLog
         /// <summary>Each online character's max health now, the one before its last change, and when it changed, by character.</summary>
         private static readonly Dictionary<ZDOID, (float Now, float Before, float ChangedAt)> MaxHealths =
             new Dictionary<ZDOID, (float Now, float Before, float ChangedAt)>();
+
+        /// <summary>Connection that last asked to eat from each feast, by feast object ID, until the portion is eaten.</summary>
+        private static readonly Dictionary<ZDOID, long> FeastEaters = new Dictionary<ZDOID, long>();
 
         /// <summary>When each character's food was last logged, by character.</summary>
         private static readonly Dictionary<ZDOID, float> LastAteTimes = new Dictionary<ZDOID, float>();
@@ -73,6 +82,16 @@ namespace ValheimDashboard.EventLog
         /// </summary>
         public static void Read(ZRoutedRpc.RoutedRPCData data)
         {
+            if (data.m_methodHash == TryEatHash)
+            {
+                FeastEaters[data.m_targetZDO] = data.m_senderPeerID;
+                return;
+            }
+            if (data.m_methodHash == FeastEatenHash)
+            {
+                LogFeast(data);
+                return;
+            }
             if (data.m_methodHash == DiscoverLocationHash)
             {
                 ZPackage parameters = new ZPackage(data.m_parameters.GetArray());
@@ -120,11 +139,9 @@ namespace ValheimDashboard.EventLog
                 bool isKnown = LastSeen.TryGetValue(peer.m_characterID, out (int Hand, int Crafting, int Emote) before);
                 LastSeen[peer.m_characterID] = now;
                 string name = player.GetString(ZDOVars.s_playerName, Names.UnknownPlayer);
-                if ((!isKnown || before.Hand != now.Hand) && now.Hand != 0 && IsConsumable(now.Hand))
+                if (!isKnown || before.Hand != now.Hand)
                 {
-                    GameEventLog.Write($"Ate: {name} {Names.Item(now.Hand)}");
-                    EatStarts.Remove(peer.m_characterID);
-                    LastAteTimes[peer.m_characterID] = Time.time;
+                    LogFoodInHand(peer.m_characterID, name, now.Hand);
                 }
                 if (isKnown && before.Crafting == 0 && now.Crafting != 0)
                 {
@@ -137,6 +154,57 @@ namespace ValheimDashboard.EventLog
                 }
             }
             LogLateEats();
+        }
+
+        /// <summary>
+        /// Logs the player who ate a portion of the feast [data] names, for example <c>Feasted: Ragnar FeastMeadows</c>:
+        /// the one who asked the game running it, or else that game's own player. Their eat is not logged as food from
+        /// their bag, since a feast stays on its table.
+        /// </summary>
+        private static void LogFeast(ZRoutedRpc.RoutedRPCData data)
+        {
+            ZDO feast = ZDOMan.instance.GetZDO(data.m_targetZDO);
+            if (feast == null)
+            {
+                return;
+            }
+            long eater = FeastEaters.TryGetValue(data.m_targetZDO, out long asked) ? asked : data.m_senderPeerID;
+            FeastEaters.Remove(data.m_targetZDO);
+            ZNetPeer peer = ZNet.instance.GetPeer(eater);
+            if (peer != null)
+            {
+                EatStarts.Remove(peer.m_characterID);
+                LastAteTimes[peer.m_characterID] = Time.time;
+            }
+            GameEventLog.Write($"Feasted: {Names.Peer(eater)} {Names.PrefabName(feast)}");
+        }
+
+        /// <summary>
+        /// Logs the food player [zdo] holds in this update of theirs, as it reaches the server. The food shows in the
+        /// hand for about a second, and an update that puts the hand back can reach the server in the same frame, so
+        /// checking each frame alone can miss it.
+        /// </summary>
+        public static void SeeUpdate(ZDO zdo)
+        {
+            int hand = zdo.GetInt(ZDOVars.s_rightItem);
+            if (!LastSeen.TryGetValue(zdo.m_uid, out (int Hand, int Crafting, int Emote) before) || before.Hand == hand)
+            {
+                return;
+            }
+            LastSeen[zdo.m_uid] = (hand, before.Crafting, before.Emote);
+            LogFoodInHand(zdo.m_uid, zdo.GetString(ZDOVars.s_playerName, Names.UnknownPlayer), hand);
+        }
+
+        /// <summary>Logs the food character [uid] named [name] eats when [hand], the item shown in their hand, is food.</summary>
+        private static void LogFoodInHand(ZDOID uid, string name, int hand)
+        {
+            if (hand == 0 || !IsConsumable(hand))
+            {
+                return;
+            }
+            GameEventLog.Write($"Ate: {name} {Names.Item(hand)}");
+            EatStarts.Remove(uid);
+            LastAteTimes[uid] = Time.time;
         }
 
         /// <summary>Notes [maxHealth], the max health character [uid] has now, and when it last changed.</summary>

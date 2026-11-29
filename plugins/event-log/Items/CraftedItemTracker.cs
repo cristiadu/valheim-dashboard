@@ -6,27 +6,38 @@ namespace ValheimDashboard.EventLog
 {
     /// <summary>
     /// Logs items players made or upgraded. Crafting happens on the player's game, but every crafted item keeps the
-    /// name of who made it and its level. When more of an item made by someone sits in chests or on the ground than
-    /// ever before, the new ones were just made. The first scan only counts what the world already holds.
+    /// name of who made it and its level. When more of an item made by someone sits in chests than ever before, the
+    /// new ones were just made. The first scan only counts what the world already holds.
     /// </summary>
+    /// <remarks>
+    /// Items on the ground are left out: a crafted item there came out of someone's bag, as a drop or a thrown spear,
+    /// so it was not just made. Dragging an item out of a chest makes the item on the ground before the chest changes,
+    /// so a count only counts once two scans in a row hold it. A stack added to another in a bag takes that stack's
+    /// maker, so picked up items can take the name of whoever carries them: a maker's new items only count up to how
+    /// many more of the item, by any maker, the chests hold than ever before.
+    /// </remarks>
     internal static class CraftedItemTracker
     {
-        /// <summary>Crafted items each chest or dropped item holds, by object ID, kept with the data revision they came from.</summary>
+        /// <summary>Crafted items each chest holds, by object ID, kept with the data revision they came from.</summary>
         private static readonly Dictionary<ZDOID, (uint Revision, ItemCounts Counts)> Held =
             new Dictionary<ZDOID, (uint Revision, ItemCounts Counts)>();
 
-        /// <summary>Most of each crafted item the world ever held at once.</summary>
-        private static readonly ItemCounts MostHeld =
-            new ItemCounts();
+        /// <summary>Most of each crafted item the world ever held at once, over two scans in a row.</summary>
+        private static readonly ItemCounts MostHeld = new ItemCounts();
+
+        /// <summary>Most of each crafted item at each level, by any maker, the world ever held at once, over two scans in a row.</summary>
+        private static readonly Dictionary<(string Item, int Level), int> MostHeldByAnyone = new Dictionary<(string Item, int Level), int>();
+
+        /// <summary>How many of each crafted item the chests held at the last scan.</summary>
+        private static ItemCounts lastTotals = new ItemCounts();
 
         /// <summary>False until the first scan has counted the crafted items already in the world.</summary>
         private static bool hasSeenWorld;
 
-        /// <summary>Counts the crafted items chest or dropped item [zdo] holds when they changed since the last scan.</summary>
+        /// <summary>Counts the crafted items chest [zdo] holds when they changed since the last scan.</summary>
         public static void See(ZDO zdo)
         {
-            bool isChest = Names.HasInParts<Container>(zdo) && !Names.Has<TombStone>(zdo);
-            if (!isChest && !Names.Has<ItemDrop>(zdo))
+            if (!Names.HasInParts<Container>(zdo) || Names.Has<TombStone>(zdo))
             {
                 return;
             }
@@ -35,30 +46,24 @@ namespace ValheimDashboard.EventLog
                 return;
             }
             ItemCounts counts = new ItemCounts();
-            if (isChest)
+            byte[] data = zdo.GetByteArray(ZDOVars.s_items);
+            foreach (ItemDrop.ItemData item in data == null ? new List<ItemDrop.ItemData>() : ItemTracker.LoadItems(data))
             {
-                byte[] data = zdo.GetByteArray(ZDOVars.s_items);
-                foreach (ItemDrop.ItemData item in data == null ? new List<ItemDrop.ItemData>() : ItemTracker.LoadItems(data))
-                {
-                    Count(counts, item.m_dropPrefab == null ? item.m_shared.m_name : item.m_dropPrefab.name, item);
-                }
-            }
-            else
-            {
-                ItemDrop.ItemData item = new ItemDrop.ItemData();
-                ItemDrop.LoadFromZDO(item, zdo);
-                Count(counts, Names.PrefabName(zdo), item);
+                Count(counts, item.m_dropPrefab == null ? item.m_shared.m_name : item.m_dropPrefab.name, item);
             }
             Held[zdo.m_uid] = (zdo.DataRevision, counts);
         }
 
-        /// <summary>Forgets the chest or dropped item [uid] when the server destroys it.</summary>
+        /// <summary>Forgets the chest [uid] when the server destroys it.</summary>
         public static void Forget(ZDOID uid)
         {
             Held.Remove(uid);
         }
 
-        /// <summary>Logs each crafted item the world now holds more of than ever before, after each scan.</summary>
+        /// <summary>
+        /// Logs each crafted item the chests held more of, at this scan and the one before, than ever before, up to
+        /// how many more of it they held by any maker. The first scan only counts.
+        /// </summary>
         public static void AfterScan()
         {
             ItemCounts totals = new ItemCounts();
@@ -70,7 +75,24 @@ namespace ValheimDashboard.EventLog
                     totals[item.Key] = total + item.Value;
                 }
             }
+            ItemCounts steady = new ItemCounts();
+            Dictionary<(string Item, int Level), int> steadyByAnyone = new Dictionary<(string Item, int Level), int>();
             foreach (KeyValuePair<CraftedItem, int> item in totals)
+            {
+                lastTotals.TryGetValue(item.Key, out int last);
+                int count = hasSeenWorld ? System.Math.Min(item.Value, last) : item.Value;
+                steady[item.Key] = count;
+                steadyByAnyone.TryGetValue((item.Key.Item, item.Key.Level), out int byAnyone);
+                steadyByAnyone[(item.Key.Item, item.Key.Level)] = byAnyone + count;
+            }
+            Dictionary<(string Item, int Level), int> newByAnyone = new Dictionary<(string Item, int Level), int>();
+            foreach (KeyValuePair<(string Item, int Level), int> item in steadyByAnyone)
+            {
+                MostHeldByAnyone.TryGetValue(item.Key, out int most);
+                newByAnyone[item.Key] = System.Math.Max(0, item.Value - most);
+                MostHeldByAnyone[item.Key] = System.Math.Max(most, item.Value);
+            }
+            foreach (KeyValuePair<CraftedItem, int> item in steady)
             {
                 MostHeld.TryGetValue(item.Key, out int most);
                 if (item.Value <= most)
@@ -78,11 +100,14 @@ namespace ValheimDashboard.EventLog
                     continue;
                 }
                 MostHeld[item.Key] = item.Value;
-                if (hasSeenWorld)
+                int count = System.Math.Min(item.Value - most, newByAnyone[(item.Key.Item, item.Key.Level)]);
+                newByAnyone[(item.Key.Item, item.Key.Level)] -= count;
+                if (hasSeenWorld && count > 0)
                 {
-                    Log(item.Key, item.Value - most);
+                    Log(item.Key, count);
                 }
             }
+            lastTotals = totals;
             hasSeenWorld = true;
         }
 

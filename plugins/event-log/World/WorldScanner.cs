@@ -47,6 +47,7 @@ namespace ValheimDashboard.EventLog
                 return;
             }
             nextScanTime = Time.time + ScanIntervalSeconds;
+            ItemTracker.BeforeScan();
             foreach (KeyValuePair<ZDOID, ZDO> entry in ObjectsById(__instance))
             {
                 ZDO zdo = entry.Value;
@@ -59,6 +60,7 @@ namespace ValheimDashboard.EventLog
                 CreatureTracker.See(zdo, isNew);
                 PlacedItemTracker.See(zdo, isNew);
                 ItemTracker.See(zdo, isNew);
+                OfferingTracker.See(zdo, isNew);
                 ChestLabelTracker.See(zdo);
                 WorkTracker.See(zdo);
                 KitchenTracker.See(zdo);
@@ -68,6 +70,9 @@ namespace ValheimDashboard.EventLog
                 RideTracker.See(zdo);
                 UpkeepTracker.See(zdo);
                 CraftedItemTracker.See(zdo);
+                TerraformTracker.See(zdo);
+                FishingTracker.See(zdo);
+                MapTableTracker.See(zdo);
                 MoveTracker.See(zdo);
                 ActionTracker.See(zdo);
                 if (isNew)
@@ -84,6 +89,8 @@ namespace ValheimDashboard.EventLog
             PlayerTracker.AfterScan();
             ItemTracker.AfterScan();
             CraftedItemTracker.AfterScan();
+            TerraformTracker.AfterScan();
+            MapTableTracker.AfterScan();
             ChestLabelTracker.AfterScan();
             TerrainMap.WriteOnce();
             GameDataFiles.WriteOnce();
@@ -96,7 +103,8 @@ namespace ValheimDashboard.EventLog
 
         /// <summary>
         /// Logs a built piece or a creature just before the server forgets it. A plant is skipped, since it is
-        /// replaced when it grows.
+        /// replaced when it grows. A destroy the server sends itself, of an object a game sent data for after it was
+        /// destroyed, is no new event.
         /// </summary>
         [HarmonyPrefix]
         [HarmonyPatch(typeof(ZDOMan), "HandleDestroyedZDO")]
@@ -113,10 +121,14 @@ namespace ValheimDashboard.EventLog
             ActionTracker.Forget(uid);
             CloseCallTracker.Forget(uid);
             CraftedItemTracker.Forget(uid);
+            OfferingTracker.Forget(uid);
+            TerraformTracker.Forget(uid);
+            MapTableTracker.Forget(uid);
+            NetworkSenders.Forget(uid);
             RideTracker.Forget(uid);
             UpkeepTracker.Forget(uid);
             ZDO zdo = __instance.GetZDO(uid);
-            if (zdo == null)
+            if (zdo == null || NetworkSenders.IsServerDestroy)
             {
                 return;
             }
@@ -125,6 +137,7 @@ namespace ValheimDashboard.EventLog
             ItemTracker.Destroyed(zdo);
             WorkTracker.Destroyed(zdo);
             ShotTracker.Destroyed(zdo);
+            FishingTracker.Destroyed(zdo);
             if (zdo.GetLong(ZDOVars.s_creator, 0L) != 0L && !Names.Has<Plant>(zdo))
             {
                 GameEventLog.Write($"Piece destroyed: {Names.PrefabName(zdo)} built by {Names.Character(zdo.GetLong(ZDOVars.s_creator, 0L))}");
@@ -132,22 +145,26 @@ namespace ValheimDashboard.EventLog
         }
 
         /// <summary>
-        /// Logs a new object worth a line: a piece or a plant with its builder, or a boss with the player who summoned it,
-        /// whose game made the boss and so owns it.
+        /// Logs a new object worth a line: a piece or a plant with its builder, or a boss with the player who summoned
+        /// it, after the offering its altar took.
         /// </summary>
         private static void LogNewObject(ZDO zdo)
         {
             long creator = zdo.GetLong(ZDOVars.s_creator, 0L);
             if (creator != 0L)
             {
-                string built = Names.Has<Plant>(zdo) ? "Planted" : "Piece built";
-                GameEventLog.Write($"{built}: {Names.PrefabName(zdo)} by {Names.Character(creator)}");
+                bool isPlant = Names.Has<Plant>(zdo);
+                GameEventLog.Write($"{(isPlant ? "Planted" : "Piece built")}: {Names.PrefabName(zdo)} by {Names.Character(creator)}");
+                if (isPlant)
+                {
+                    TerraformTracker.Planted(Names.Character(creator));
+                }
                 return;
             }
             Character character = Names.Prefab(zdo)?.GetComponent<Character>();
             if (character != null && character.m_boss)
             {
-                GameEventLog.Write($"Boss summoned: {Names.PrefabName(zdo)} by {Names.Peer(zdo.GetOwner())}");
+                GameEventLog.Write($"Boss summoned: {Names.PrefabName(zdo)} by {OfferingTracker.Summoned(zdo)}");
                 BossFightTracker.Summoned(zdo);
             }
         }

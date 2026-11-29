@@ -4,11 +4,11 @@ using UnityEngine;
 namespace ValheimDashboard.EventLog
 {
     /// <summary>
-    /// Logs items players pick up, drop, put in or take out of chests, and harvest, and tombstones they empty. A
-    /// player's game takes over an item, chest or tombstone before changing it, so its owner is the player who
-    /// did it. An item on the ground is made by the game of the player who dropped it, and its object ID starts
-    /// with that player's ID. A player harvesting a plant another game owns asks that game through the server, so
-    /// the server sees who asked.
+    /// Logs items players pick up, drop, put in or take out of chests and tombstones, and harvest. The player who
+    /// changed a chest or tombstone is the one whose game sent the change, and the one who picked up an item is the one
+    /// whose game destroyed it, both seen by <see cref="NetworkSenders"/>. An item on the ground is made by the game of
+    /// the player who dropped it, and its object ID starts with that player's ID. A player harvesting a plant another
+    /// game owns asks that game through the server, so the server sees who asked.
     /// </summary>
     internal static class ItemTracker
     {
@@ -33,24 +33,42 @@ namespace ValheimDashboard.EventLog
         /// <summary>How long a chest or item stand that let go of its items is remembered, in seconds, longer than a scan.</summary>
         private const float SpillMemorySeconds = 15f;
 
+        /// <summary>
+        /// Farthest apart two items on the ground merge into one stack, in meters, with room for them rolling. A game
+        /// with many items around merges piles of the same item that its player owns.
+        /// </summary>
+        private const float MergeRangeMeters = 4.5f;
+
+        /// <summary>
+        /// Shortest wait, in seconds, before a pickup that may have been a merge is logged. The game sends the destroy
+        /// of the merged pile first and the bigger stack of the other pile a moment later.
+        /// </summary>
+        private const float MergeWaitSeconds = 1f;
+
         /// <summary>Width and height of the inventory chest contents are read into, larger than any chest.</summary>
         private const int ChestReadSize = 16;
 
-        /// <summary>Contents of each chest at the last scan, by object ID, kept with the data they came from and the line last logged.</summary>
+        /// <summary>
+        /// Contents of each chest and tombstone at the last scan, by object ID, kept with the data they came from and the
+        /// chest line last logged, which a tombstone has none of.
+        /// </summary>
         private static readonly Dictionary<ZDOID, (byte[] Data, Dictionary<string, int> Counts, string Line)> ChestContents =
             new Dictionary<ZDOID, (byte[] Data, Dictionary<string, int> Counts, string Line)>();
 
         /// <summary>Tombstones that appeared since the server started, until their contents are logged.</summary>
         private static readonly HashSet<ZDOID> NewTombstones = new HashSet<ZDOID>();
 
-        /// <summary>Items on the ground a scan saw, by object ID.</summary>
-        private static readonly HashSet<ZDOID> GroundItems = new HashSet<ZDOID>();
+        /// <summary>Items on the ground a scan saw, by object ID, with how many each held then.</summary>
+        private static readonly Dictionary<ZDOID, int> GroundItems = new Dictionary<ZDOID, int>();
 
         /// <summary>Items that appeared on the ground during the scan in progress, checked for drops once it ends.</summary>
         private static readonly List<ZDO> NewGroundItems = new List<ZDO>();
 
         /// <summary>Where chests and item stands let go of their items lately, with the game time in seconds.</summary>
         private static readonly List<(Vector3 Position, float Time)> Spills = new List<(Vector3 Position, float Time)>();
+
+        /// <summary>Pickups that may have been a pile on the ground merging into another, until a scan tells which.</summary>
+        private static readonly List<PendingPickup> PendingPickups = new List<PendingPickup>();
 
         /// <summary>Whether each plant was harvested at the last scan, by object ID.</summary>
         private static readonly Dictionary<ZDOID, bool> PickedStates = new Dictionary<ZDOID, bool>();
@@ -84,6 +102,22 @@ namespace ValheimDashboard.EventLog
         }
 
         /// <summary>
+        /// Logs each pickup that waited long enough and was not a merge, before the scan, so it comes before what
+        /// the scan sees the player do next, such as storing what they picked up.
+        /// </summary>
+        public static void BeforeScan()
+        {
+            foreach (PendingPickup pickup in PendingPickups.ToArray())
+            {
+                if (!IsMerged(pickup) && Time.time - pickup.DestroyTime >= MergeWaitSeconds)
+                {
+                    PendingPickups.Remove(pickup);
+                    GameEventLog.Write(pickup.Line);
+                }
+            }
+        }
+
+        /// <summary>
         /// Logs a chest whose contents changed, a plant harvested, or what a new tombstone holds, since the last
         /// scan, and notes items new on the ground. [isNew] is true when the object appeared since the last scan.
         /// </summary>
@@ -92,6 +126,7 @@ namespace ValheimDashboard.EventLog
             if (Names.Has<TombStone>(zdo))
             {
                 SeeTombstone(zdo, isNew);
+                SeeChest(zdo);
             }
             else if (Names.HasInParts<Container>(zdo))
             {
@@ -106,10 +141,36 @@ namespace ValheimDashboard.EventLog
                 }
                 PickedStates[zdo.m_uid] = isPicked;
             }
-            else if (Names.Has<ItemDrop>(zdo) && GroundItems.Add(zdo.m_uid) && isNew)
+            else if (Names.Has<ItemDrop>(zdo))
             {
-                NewGroundItems.Add(zdo);
+                SeeGroundItem(zdo, isNew);
             }
+        }
+
+        /// <summary>
+        /// Notes an item on the ground new since the last scan, and logs part of a pile picked up by a player whose bag
+        /// had room for only some of it. Only a pickup or a creature eating takes from a pile without destroying it.
+        /// </summary>
+        private static void SeeGroundItem(ZDO item, bool isNew)
+        {
+            int stack = item.GetInt(ZDOVars.s_stack, -1);
+            bool isKnown = GroundItems.TryGetValue(item.m_uid, out int before);
+            GroundItems[item.m_uid] = stack;
+            if (!isKnown && isNew)
+            {
+                NewGroundItems.Add(item);
+            }
+            if (!isKnown || stack < 0 || before < 0 || stack >= before)
+            {
+                return;
+            }
+            ZNetPeer peer = ZNet.instance.GetPeer(NetworkSenders.Writer(item));
+            if (!IsPickedUpBy(peer, item))
+            {
+                return;
+            }
+            string pickedUp = LoadItem(item).m_pickedUp ? "Picked up again" : "Picked up";
+            GameEventLog.Write($"{pickedUp}: {Names.PrefabName(item)} x{before - stack} by {peer.m_playerName} (item {item.m_uid}+{stack})");
         }
 
         /// <summary>
@@ -133,26 +194,34 @@ namespace ValheimDashboard.EventLog
         }
 
         /// <summary>
-        /// Logs an item picked up, a plant harvested away, a tombstone emptied or a chest removed, as the server
-        /// destroys it. An item no scan saw was dropped and picked up between two scans, so its drop is logged first.
+        /// Logs an item picked up, a plant harvested away, a tombstone gone or a chest removed, as the server destroys
+        /// it. An item no scan saw was dropped and picked up between two scans, so its drop is logged first.
         /// </summary>
         public static void Destroyed(ZDO zdo)
         {
-            if (ChestContents.Remove(zdo.m_uid))
+            if (ChestContents.TryGetValue(zdo.m_uid, out (byte[] Data, Dictionary<string, int> Counts, string Line) chest))
             {
+                ChestContents.Remove(zdo.m_uid);
                 NoteSpill(zdo.GetPosition());
-                GameEventLog.Write($"Chest removed: {zdo.m_uid}");
+                if (chest.Line != null)
+                {
+                    GameEventLog.Write($"Chest removed: {zdo.m_uid}");
+                }
             }
             PickedStates.Remove(zdo.m_uid);
             NewTombstones.Remove(zdo.m_uid);
             if (Names.Has<ItemDrop>(zdo))
             {
+                SettlePickupsBefore(zdo.m_uid);
                 ItemDrop.ItemData itemData = LoadItem(zdo);
                 if (!GroundItems.Remove(zdo.m_uid))
                 {
                     LogDrop(zdo, itemData);
                 }
-                LogPickup(zdo, itemData);
+                if (!zdo.GetBool(ZDOVars.s_piece) && !IsHatched(zdo))
+                {
+                    LogPickup(zdo, itemData);
+                }
             }
             else if (Names.Has<Pickable>(zdo))
             {
@@ -160,7 +229,7 @@ namespace ValheimDashboard.EventLog
             }
             else if (Names.Has<TombStone>(zdo))
             {
-                GameEventLog.Write($"Tombstone emptied: {zdo.GetString(ZDOVars.s_ownerName, Names.UnknownPlayer)} by {Names.Peer(zdo.GetOwner())}");
+                LogTombstoneGone(zdo, chest.Counts);
             }
             PickedBy.Remove(zdo.m_uid);
             LeverPulls.Remove(zdo.m_uid);
@@ -185,9 +254,10 @@ namespace ValheimDashboard.EventLog
                 return;
             }
             Dictionary<string, int> counts = CountItems(data);
-            string line = $"Chest: {chest.m_uid} {Names.PrefabName(chest)} at {Names.MapPosition(chest.GetPosition())} built by {Names.Builder(chest)} holds {ItemList(counts)}";
+            bool isTombstone = Names.Has<TombStone>(chest);
+            string line = isTombstone ? null : $"Chest: {chest.m_uid} {Names.PrefabName(chest)} at {Names.MapPosition(chest.GetPosition())} built by {Names.Builder(chest)} holds {ItemList(counts)}";
             ChestContents[chest.m_uid] = (data, counts, line);
-            if (line != before.Line)
+            if (line != null && line != before.Line)
             {
                 GameEventLog.Write(line);
             }
@@ -195,29 +265,47 @@ namespace ValheimDashboard.EventLog
             {
                 return;
             }
-            string player = Names.Peer(chest.GetOwner());
+            string player = Names.Peer(NetworkSenders.Writer(chest));
             string chestName = Names.PrefabName(chest);
             if (LeverPulls.TryGetValue(chest.m_uid, out (float Time, string Player) pull) && Time.time - pull.Time <= ObliterateSeconds)
             {
                 LogObliterated(chestName, pull.Player, before.Counts, counts);
                 return;
             }
-            foreach (KeyValuePair<string, int> item in counts)
+            LogChanges(chestName, player, before.Counts, counts);
+        }
+
+        /// <summary>Logs each item [player] put into or took out of chest [chestName], from [before] to [now].</summary>
+        private static void LogChanges(string chestName, string player, Dictionary<string, int> before, Dictionary<string, int> now)
+        {
+            foreach (KeyValuePair<string, int> item in now)
             {
-                before.Counts.TryGetValue(item.Key, out int oldCount);
+                before.TryGetValue(item.Key, out int oldCount);
                 if (item.Value > oldCount)
                 {
                     GameEventLog.Write($"Stored: {item.Key} x{item.Value - oldCount} in {chestName} by {player}");
                 }
             }
-            foreach (KeyValuePair<string, int> item in before.Counts)
+            foreach (KeyValuePair<string, int> item in before)
             {
-                counts.TryGetValue(item.Key, out int newCount);
+                now.TryGetValue(item.Key, out int newCount);
                 if (item.Value > newCount)
                 {
                     GameEventLog.Write($"Taken: {item.Key} x{item.Value - newCount} from {chestName} by {player}");
                 }
             }
+        }
+
+        /// <summary>
+        /// Logs tombstone [tombstone] gone, for example <c>Tombstone gone: Ragnar by Bjorn</c>. A tombstone goes once it
+        /// is empty, but the last items taken may not have reached the server before it went, so whatever it still held
+        /// at the last scan, [left], was taken by the player whose game destroyed it.
+        /// </summary>
+        private static void LogTombstoneGone(ZDO tombstone, Dictionary<string, int> left)
+        {
+            string player = Names.Peer(NetworkSenders.Destroyer != 0L ? NetworkSenders.Destroyer : tombstone.GetOwner());
+            LogChanges(Names.PrefabName(tombstone), player, left ?? new Dictionary<string, int>(), new Dictionary<string, int>());
+            GameEventLog.Write($"Tombstone gone: {tombstone.GetString(ZDOVars.s_ownerName, Names.UnknownPlayer)} by {player}");
         }
 
         /// <summary>
@@ -269,7 +357,7 @@ namespace ValheimDashboard.EventLog
         /// <summary>Returns true when the chest, cart or ship [uid] has had its contents logged.</summary>
         public static bool IsLogged(ZDOID uid)
         {
-            return ChestContents.ContainsKey(uid);
+            return ChestContents.TryGetValue(uid, out (byte[] Data, Dictionary<string, int> Counts, string Line) chest) && chest.Line != null;
         }
 
         /// <summary>Returns the items in chest contents [data].</summary>
@@ -326,14 +414,140 @@ namespace ValheimDashboard.EventLog
         /// </summary>
         private static void LogPickup(ZDO item, ItemDrop.ItemData itemData)
         {
-            ZNetPeer peer = ZNet.instance.GetPeer(item.GetOwner());
-            bool isPlayerNear = peer != null && Vector3.Distance(peer.GetRefPos(), item.GetPosition()) <= PickupRangeMeters;
-            if (!isPlayerNear || CreatureTracker.IsEaterNear(item.GetPosition()))
+            ZNetPeer peer = ZNet.instance.GetPeer(NetworkSenders.Destroyer != 0L ? NetworkSenders.Destroyer : item.GetOwner());
+            if (!IsPickedUpBy(peer, item))
             {
                 return;
             }
             string pickedUp = itemData.m_pickedUp ? "Picked up again" : "Picked up";
-            GameEventLog.Write($"{pickedUp}: {Names.PrefabName(item)} x{itemData.m_stack} by {peer.m_playerName} (item {item.m_uid})");
+            string line = $"{pickedUp}: {Names.PrefabName(item)} x{itemData.m_stack} by {peer.m_playerName} (item {item.m_uid})";
+            Dictionary<ZDOID, int> piles = MergePilesOf(item, itemData);
+            if (piles.Count == 0)
+            {
+                GameEventLog.Write(line);
+                return;
+            }
+            PendingPickups.Add(new PendingPickup(line, itemData.m_stack, Time.time, piles));
+        }
+
+        /// <summary>
+        /// Returns true when player [peer] can have picked up [item]: they stand next to it, and no creature that eats
+        /// food off the ground does.
+        /// </summary>
+        private static bool IsPickedUpBy(ZNetPeer peer, ZDO item)
+        {
+            return peer != null && Vector3.Distance(peer.GetRefPos(), item.GetPosition()) <= PickupRangeMeters
+                && !CreatureTracker.IsEaterNear(item.GetPosition());
+        }
+
+        /// <summary>Returns true when egg [item] hatched rather than being picked up: it was kept warm long enough to grow.</summary>
+        private static bool IsHatched(ZDO item)
+        {
+            EggGrow egg = Names.Prefab(item)?.GetComponent<EggGrow>();
+            float growStart = item.GetFloat(ZDOVars.s_growStart);
+            return egg != null && growStart > 0f && ZNet.instance.GetTimeSeconds() >= growStart + egg.m_growTime;
+        }
+
+        /// <summary>
+        /// Returns the piles on the ground that [item] may have merged into, with each one's stack now: the same item
+        /// at the same level, owned by the same game, close enough, and with room for it. Empty when the item never
+        /// merges.
+        /// </summary>
+        private static Dictionary<ZDOID, int> MergePilesOf(ZDO item, ItemDrop.ItemData itemData)
+        {
+            Dictionary<ZDOID, int> piles = new Dictionary<ZDOID, int>();
+            ItemDrop.ItemData.SharedData shared = Names.Prefab(item)?.GetComponent<ItemDrop>()?.m_itemData.m_shared;
+            if (shared == null || !shared.m_autoStack || shared.m_maxStackSize <= 1)
+            {
+                return piles;
+            }
+            foreach (ZDOID uid in GroundItems.Keys)
+            {
+                ZDO pile = ZDOMan.instance.GetZDO(uid);
+                if (pile == null || pile.GetPrefab() != item.GetPrefab() || pile.GetOwner() != item.GetOwner())
+                {
+                    continue;
+                }
+                int stack = pile.GetInt(ZDOVars.s_stack, 1);
+                bool isClose = Vector3.Distance(pile.GetPosition(), item.GetPosition()) <= MergeRangeMeters;
+                if (isClose && pile.GetInt(ZDOVars.s_quality, 1) == itemData.m_quality && stack + itemData.m_stack <= shared.m_maxStackSize)
+                {
+                    piles[uid] = stack;
+                }
+            }
+            return piles;
+        }
+
+        /// <summary>
+        /// Returns true when a pile [pickup] may have merged into grew by its stack, and drops it from the waiting
+        /// pickups. The growth it used is not counted again for other pickups waiting on that pile.
+        /// </summary>
+        private static bool IsMerged(PendingPickup pickup)
+        {
+            foreach (KeyValuePair<ZDOID, int> pile in pickup.Piles)
+            {
+                ZDO zdo = ZDOMan.instance.GetZDO(pile.Key);
+                if (zdo == null || zdo.GetInt(ZDOVars.s_stack, 1) - pile.Value < pickup.Stack)
+                {
+                    continue;
+                }
+                PendingPickups.Remove(pickup);
+                foreach (PendingPickup other in PendingPickups)
+                {
+                    if (other.Piles.ContainsKey(pile.Key))
+                    {
+                        other.Piles[pile.Key] += pickup.Stack;
+                    }
+                }
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Settles the waiting pickups that may have merged into pile [uid] as the server destroys it, while its data
+        /// still holds the stack it grew to. A pickup with no pile left to grow is logged.
+        /// </summary>
+        private static void SettlePickupsBefore(ZDOID uid)
+        {
+            foreach (PendingPickup pickup in PendingPickups.ToArray())
+            {
+                if (!pickup.Piles.ContainsKey(uid) || IsMerged(pickup))
+                {
+                    continue;
+                }
+                pickup.Piles.Remove(uid);
+                if (pickup.Piles.Count == 0)
+                {
+                    PendingPickups.Remove(pickup);
+                    GameEventLog.Write(pickup.Line);
+                }
+            }
+        }
+
+        /// <summary>A pickup waiting to tell whether it was a merge, with the piles it may have merged into.</summary>
+        private sealed class PendingPickup
+        {
+            /// <summary>Line to log if it was a pickup.</summary>
+            public readonly string Line;
+
+            /// <summary>How many items the picked up pile held.</summary>
+            public readonly int Stack;
+
+            /// <summary>Game time of the destroy, in seconds.</summary>
+            public readonly float DestroyTime;
+
+            /// <summary>Stack each pile it may have merged into held before the merge, by object ID.</summary>
+            public readonly Dictionary<ZDOID, int> Piles;
+
+            /// <summary>Creates a pickup waiting with [line], [stack], [destroyTime] and [piles].</summary>
+            public PendingPickup(string line, int stack, float destroyTime, Dictionary<ZDOID, int> piles)
+            {
+                Line = line;
+                Stack = stack;
+                DestroyTime = destroyTime;
+                Piles = piles;
+            }
         }
 
         /// <summary>Logs [plant] as harvested by the player who asked for it, or else by the player whose game owns it.</summary>

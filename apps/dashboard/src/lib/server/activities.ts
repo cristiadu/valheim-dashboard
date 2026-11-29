@@ -96,6 +96,9 @@ export const addActivityOf = (state: ServerState, event: LogEvent, line: string)
     case 'ate':
       addActivity(snapshot, line, timeUtc, event.character, 'ate', event.item ?? UNKNOWN_FOOD, 1);
       break;
+    case 'feasted':
+      addActivity(snapshot, line, timeUtc, event.character, 'ate', event.feast, 1);
+      break;
     case 'smelting':
       addActivity(snapshot, line, timeUtc, event.player, 'smelted', event.item, event.count);
       break;
