@@ -168,6 +168,50 @@ describe('clientIpOf', () => {
     // THEN it is the tunnel's entry, which is the friend's
     expect(ip).toBe('203.0.113.7');
   });
+
+  it('skips the inside address zrok adds after the visitor, as in the real log', () => {
+    // GIVEN the header as zrok sends it: the visitor, then zrok's inside address
+    const request = requestTo(TUNNEL_HOST, { 'x-forwarded-for': '38.172.237.44, 10.42.0.47' });
+
+    // WHEN the address is read
+    const ip = clientIpOf(request);
+
+    // THEN it is the visitor's
+    expect(ip).toBe('38.172.237.44');
+  });
+
+  it('still ignores an address a visitor claims ahead of the real one and the inside one', () => {
+    // GIVEN a visitor who claims to be the owner, then the tunnel's entries
+    const request = requestTo(TUNNEL_HOST, { 'x-forwarded-for': '198.51.100.4, 203.0.113.7, 10.42.0.47' });
+
+    // WHEN the address is read
+    const ip = clientIpOf(request);
+
+    // THEN it is the real visitor's, not the claim
+    expect(ip).toBe('203.0.113.7');
+  });
+
+  it('gives nothing when every address is an inside one', () => {
+    // GIVEN a header with only private addresses
+    const request = requestTo(TUNNEL_HOST, { 'x-forwarded-for': '10.0.0.5, 192.168.1.9, 172.20.0.1' });
+
+    // WHEN the address is read
+    const ip = clientIpOf(request);
+
+    // THEN there is no visitor address to trust
+    expect(ip).toBeNull();
+  });
+
+  it('does not treat a public address that starts like a private range as private', () => {
+    // GIVEN a visitor whose address starts with 172.32, just outside the private range
+    const request = requestTo(TUNNEL_HOST, { 'x-forwarded-for': '172.32.1.1, 10.42.0.47' });
+
+    // WHEN the address is read
+    const ip = clientIpOf(request);
+
+    // THEN it is that address
+    expect(ip).toBe('172.32.1.1');
+  });
 });
 
 describe('ownerVerdict', () => {
