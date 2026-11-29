@@ -126,6 +126,12 @@ export const LOCAL_HOSTNAMES = ['localhost', '127.0.0.1', '[::1]'];
 /** Header a tunnel such as zrok adds to every request it passes on. */
 export const FORWARDED_HEADER = 'x-forwarded-for';
 
+/**
+ * Addresses that only mean something inside a network: `10.`, `172.16.` to `172.31.`, `192.168.`, loopback, link-local and
+ * their IPv6 kin. zrok adds one of these after the visitor's address, for example `38.172.237.44, 10.42.0.47`.
+ */
+export const PRIVATE_ADDRESS_PATTERN = /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cd][0-9a-f]{2}:|fe80:)/i;
+
 /** Cookie that remembers a friend typed the right password. */
 export const PASSWORD_COOKIE = 'dashboard_pass';
 

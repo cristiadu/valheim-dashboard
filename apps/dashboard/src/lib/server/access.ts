@@ -1,7 +1,14 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 import { readConfig } from '#/lib/server/config';
-import { type AccessDecision, FORWARDED_HEADER, LOCAL_HOSTNAMES, type OwnerSettings, type OwnerVerdict } from '#/lib/server/models';
+import {
+  type AccessDecision,
+  FORWARDED_HEADER,
+  LOCAL_HOSTNAMES,
+  type OwnerSettings,
+  type OwnerVerdict,
+  PRIVATE_ADDRESS_PATTERN,
+} from '#/lib/server/models';
 import { readOwnerSettings } from '#/lib/server/owner';
 
 /** Password friends type, read once when the dashboard starts. */
@@ -29,12 +36,21 @@ export const ownerTokenOf = (ownerPassword: string): string =>
   createHmac('sha256', ownerPassword).update('valheim-dashboard-owner').digest('hex');
 
 /**
- * Returns the address the visitor came from as the tunnel reports it. The tunnel adds its entry last in `X-Forwarded-For`,
- * so that is the last one, since anything a visitor sent ahead of it is theirs to make up. Null when there is none.
+ * Returns the address the visitor came from as the tunnel reports it. The tunnel adds the visitor's address to
+ * `X-Forwarded-For` and then its own inside address after it, as in `38.172.237.44, 10.42.0.47`. So it is the last entry
+ * that is not a private address, since anything a visitor sent ahead of the tunnel's entries is theirs to make up.
+ * Null when there is none.
  */
 export const clientIpOf = (request: Request): string | null => {
   const forwarded = request.headers.get(FORWARDED_HEADER);
-  return forwarded === null ? null : (forwarded.split(',').at(-1)?.trim() ?? null);
+  if (forwarded === null) {
+    return null;
+  }
+  const publicEntries = forwarded
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '' && !PRIVATE_ADDRESS_PATTERN.test(entry));
+  return publicEntries.at(-1) ?? null;
 };
 
 /**
