@@ -18,7 +18,7 @@ const remember = (cookies: Cookies, name: string, value: string): void => {
 
 export const actions = {
   /** Checks the typed server password and goes back to the page the friend wanted. */
-  default: async ({ request, cookies, url }) => {
+  password: async ({ request, cookies, url }) => {
     const typed = String((await request.formData()).get('password') ?? '');
     if (configuredPassword === null || !isSameSecret(typed, configuredPassword)) {
       await setTimeout(WRONG_PASSWORD_DELAY_MS);
