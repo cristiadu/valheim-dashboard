@@ -39,7 +39,13 @@ export const CREATURE_MATCHERS: readonly Matcher[] = [
   },
   {
     pattern: SADDLED_PATTERN,
-    toEvent: (groups, timeUtc) => ({ type: 'saddled', timeUtc, creature: groups.creature!, player: playerOf(groups.player) }),
+    toEvent: (groups, timeUtc) => ({
+      type: 'saddled',
+      timeUtc,
+      creature: groups.creature!,
+      saddle: groups.saddle ?? null,
+      player: playerOf(groups.player),
+    }),
   },
   {
     pattern: TAME_FOLLOWING_PATTERN,

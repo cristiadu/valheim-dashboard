@@ -196,7 +196,10 @@ export const PORTAL_NAMED_PATTERN = /^Portal named: (?<portal>.+) by (?<player>.
 /** The player who built a ward turned it on or off. Written by the event log plugin. */
 export const WARD_PATTERN = /^Ward turned (?<state>on|off): (?<ward>\S+) by (?<builder>.+)$/;
 
-/** More of an item a player crafted is in chests or on the ground than ever before. Written by the event log plugin. */
+/**
+ * More of an item a player crafted is in chests than ever before, by anyone's making. Before plugin 3.0.0 items on the
+ * ground counted too. Written by the event log plugin.
+ */
 export const MADE_PATTERN = /^Made: (?<item>\S+) x(?<count>\d+) by (?<crafter>.+)$/;
 
 /** An item a player crafted showed up at a new level. Written by the event log plugin. */
@@ -217,8 +220,23 @@ export const LOCATION_REVEALED_PATTERN = /^Location revealed: (?<location>\S+) b
 /** A player got on a saddled tame. Written by the event log plugin. */
 export const RIDING_PATTERN = /^Riding: (?<player>.+) on (?<creature>\S+)$/;
 
-/** A player put a saddle on a tame. Written by the event log plugin. */
-export const SADDLED_PATTERN = /^Saddled: (?<creature>\S+) by (?<player>.+)$/;
+/** A player put a saddle on a tame, with the saddle item since plugin 3.0.0. Written by the event log plugin. */
+export const SADDLED_PATTERN = /^Saddled: (?<creature>\S+)(?: with (?<saddle>\S+))? by (?<player>.+)$/;
+
+/** A player loaded ammo into a turret, such as the ballista. Written by the event log plugin. */
+export const LOADED_PATTERN = /^Loaded: (?<item>\S+) x(?<count>\d+) in (?<station>\S+) by (?<player>.+)$/;
+
+/** A player gave items up at an altar, such as a boss offering. Written by the event log plugin. */
+export const OFFERED_PATTERN = /^Offered: (?<item>\S+) x(?<count>\d+) at (?<altar>\S+) by (?<player>.+)$/;
+
+/** A player ate a portion of a feast, which stays on its table. Written by the event log plugin. */
+export const FEASTED_PATTERN = /^Feasted: (?<character>.+) (?<feast>\S+)$/;
+
+/** A player shaped the ground with a tool, such as raising it with the hoe. Written by the event log plugin. */
+export const TERRAIN_PATTERN = /^Terrain: (?<piece>\S+) x(?<count>\d+) by (?<player>.+)$/;
+
+/** A fish took a player's bait, which used it up. Written by the event log plugin. */
+export const BAIT_USED_PATTERN = /^Bait used: (?<item>\S+) by (?<player>.+)$/;
 
 /** A tame started following a player. Written by the event log plugin. */
 export const TAME_FOLLOWING_PATTERN = /^Tame following: (?<creature>\S+) follows (?<player>.+)$/;
@@ -295,8 +313,12 @@ export const HELD_ITEM_PATTERN = /^(?<item>\S+) x(?<count>\d+)$/;
 /** Held items list of an empty chest or tombstone. */
 export const NOTHING_HELD = 'nothing';
 
-/** A player emptied a tombstone, their own or someone else's. Written by the event log plugin. */
-export const TOMBSTONE_EMPTIED_PATTERN = /^Tombstone emptied: (?<owner>.+?) by (?<player>.+)$/;
+/**
+ * A tombstone is gone, credited to the player whose game destroyed it. Before plugin 3.0.0 it was `emptied`, and that
+ * player took everything in it. Since then it is `gone`, and each item taken from it has its own `Taken` line.
+ * Written by the event log plugin.
+ */
+export const TOMBSTONE_EMPTIED_PATTERN = /^Tombstone (?<kind>emptied|gone): (?<owner>.+?) by (?<player>.+)$/;
 
 /** How a tame changed, by the words the event log plugin writes. */
 export const TAME_CHANGES: ReadonlyMap<string, TameChange> = new Map([

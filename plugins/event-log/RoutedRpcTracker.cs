@@ -23,6 +23,8 @@ namespace ValheimDashboard.EventLog
             ChatTracker.Read(data);
             CombatTracker.Read(data);
             ItemTracker.Read(data);
+            OfferingTracker.Read(data);
+            TerraformTracker.Read(data);
             ActionTracker.Read(data);
             MoveTracker.Read(data);
             WorkTracker.Read(data);

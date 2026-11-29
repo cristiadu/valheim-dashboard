@@ -33,12 +33,16 @@ export const squareOf = (key: string): [column: number, row: number] => {
   return [column!, row!];
 };
 
+/** Returns every square of [snapshot] someone walked or a map table shows as explored. */
+export const exploredSquares = (snapshot: Snapshot): Set<string> =>
+  new Set([...Object.values(snapshot.explored).flat(), ...snapshot.tableExplored]);
+
 /**
- * Returns the chests, carts and ships of [snapshot] that sit on a square someone walked, by ID. Chests anywhere
- * else stay hidden, even ones a player built, so the map only shows land players have been through.
+ * Returns the chests, carts and ships of [snapshot] that sit on an explored square, by ID. Chests anywhere else stay
+ * hidden, even ones a player built, so the map only shows land players have been through.
  */
 export const foundChests = (snapshot: Snapshot): [string, ChestRecord][] => {
-  const explored = new Set(Object.values(snapshot.explored).flat());
+  const explored = exploredSquares(snapshot);
   return Object.entries(snapshot.chests).filter(([, chest]) => explored.has(squareKeyOf(chest.x, chest.z)));
 };
 
@@ -85,7 +89,7 @@ export const chestSpotsOf = (chests: MapChest[], chestMeters: number): MapChestS
  * online players, last deaths and Leviathans on a square someone walked, colored by [players], fitted to what was explored. Null when the plugin has logged nothing to draw yet.
  */
 export const mapOf = (snapshot: Snapshot, players: Player[]): MapView | null => {
-  const squareKeys = [...new Set(Object.values(snapshot.explored).flat())];
+  const squareKeys = [...exploredSquares(snapshot)];
   const land = squareKeys.map((key) => {
     const [column, row] = squareOf(key);
     const letter = snapshot.terrain[key];

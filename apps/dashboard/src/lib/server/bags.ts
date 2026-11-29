@@ -2,11 +2,12 @@ import type { LogEvent } from 'valheim-log';
 
 import { gearPiece } from '#/lib/gear';
 import { containerGrid, slotsUsed } from '#/lib/items';
-import { PLAYER_PREFAB } from '#/lib/models/chests';
+import { PLAYER_PREFAB, TOMBSTONE_PREFAB } from '#/lib/models/chests';
 import { MIN_STACKABLE } from '#/lib/models/items';
 import type { Snapshot } from '#/lib/models/snapshot';
-import { MS_PER_MINUTE } from '#/lib/models/time';
+import { MS_PER_MINUTE, MS_PER_SECOND } from '#/lib/models/time';
 import {
+  DROPPED_NOT_MADE_SECONDS,
   EAT_AGAIN_MINUTES,
   EATEN_AGAIN_MIN_SHARE,
   MEAL_HEALTH_TOLERANCE,
@@ -227,6 +228,18 @@ const unsureOf = (bag: Record<string, number>, sure: Record<string, number>, ite
   bag[item]! - Math.min(sure[item] ?? 0, bag[item]!);
 
 /**
+ * Notes [count] of [item] that [character] took from a tombstone at [timeUtc] in [state] as known for sure, together
+ * with what they took from it in the last [SURE_ITEMS_MINUTES].
+ */
+const addSureItem = (state: ServerState, character: string, item: string, count: number, timeUtc: string): void => {
+  const sure = state.sureItems[character];
+  const isRecent = sure !== undefined && Date.parse(timeUtc) - Date.parse(sure.timeUtc) <= SURE_ITEMS_MINUTES * MS_PER_MINUTE;
+  const items = isRecent ? sure.items : {};
+  items[item] = (items[item] ?? 0) + count;
+  state.sureItems[character] = { timeUtc, items };
+};
+
+/**
  * Returns the items in [character]'s bag in [state] known for sure at [timeUtc]: what they took back from their
  * tombstone in the last [SURE_ITEMS_MINUTES], kept within what the bag still holds.
  */
@@ -244,7 +257,7 @@ const sureItemsOf = (state: ServerState, character: string, timeUtc: string): Re
 
 /**
  * Keeps [character]'s bag in [snapshot] within the slots a player has. Crafting is only seen once a made item reaches
- * the world, so materials pile up in the guess. While it needs more slots, one slot at a time is taken from the
+ * a chest, so materials pile up in the guess. While it needs more slots, one slot at a time is taken from the
  * stackable material filling the most slots, oldest touched first on a tie, so a big pile of guessed wood shrinks
  * before a small real stack goes. Items known for sure in [sure], just taken back from a tombstone, go only once
  * no guessed ones are left. Without materials, the oldest piece of gear or tool goes. What is worn now stays.
@@ -287,6 +300,33 @@ export const shotItemOf = (snapshot: Snapshot, event: Extract<LogEvent, { type: 
   return Object.keys(bag).find((item) => event.items.includes(item)) ?? event.items[0]!;
 };
 
+/**
+ * Returns true when [event] is a `Made` or `Upgraded` line that is a drop of the crafter's, not a craft: it comes
+ * within [DROPPED_NOT_MADE_SECONDS] of them dropping at least as many of the item.
+ */
+export const isDropNotCraft = (state: ServerState, event: LogEvent): boolean => {
+  if (event.type !== 'itemMade') {
+    return false;
+  }
+  const drop = state.lastDrops[event.crafter]?.[event.item];
+  return (
+    drop !== undefined &&
+    drop.count >= event.count &&
+    Date.parse(event.timeUtc) - Date.parse(drop.timeUtc) <= DROPPED_NOT_MADE_SECONDS * MS_PER_SECOND
+  );
+};
+
+/**
+ * Empties [character]'s bag in [snapshot] into the tombstone that holds [items]. Gear they still wear and the
+ * tombstone does not hold stayed on them, as a world that keeps equipment on death does, so it stays in the bag and
+ * worn. Everything else they wore came off.
+ */
+const emptyIntoTombstone = (snapshot: Snapshot, character: string, items: Record<string, number>): void => {
+  const kept = (snapshot.worn[character] ?? []).filter((item) => items[item] === undefined);
+  snapshot.bags[character] = Object.fromEntries(kept.map((item) => [item, 1]));
+  snapshot.worn[character] = kept;
+};
+
 /** Returns the item [event] takes out of a bag on purpose, so worn gear moved away is not put back, or null. */
 const movedItemOf = (event: LogEvent): string | null => {
   switch (event.type) {
@@ -323,6 +363,11 @@ const bagOwnerOf = (event: LogEvent): string | null => {
     case 'fueled':
     case 'shot':
     case 'tombstoneEmptied':
+    case 'saddled':
+    case 'loaded':
+    case 'offered':
+    case 'terrainShaped':
+    case 'baitUsed':
       return event.player;
     default:
       return null;
@@ -332,11 +377,13 @@ const bagOwnerOf = (event: LogEvent): string | null => {
 /**
  * Updates the guess of what each character carries in [state] from [event]. Items come in when picked up, taken from
  * a chest or a tombstone, or seen worn or held, and go out when dropped, stored, smelted, cooked, fermented, eaten,
- * shot, burnt in a fire, hung on a stand, or used to build, plant or craft. An item on the ground has an ID, so each
+ * shot, burnt in a fire, hung on a stand, loaded into a turret, offered at an altar, put on a tame as a saddle, taken by
+ * a fish as bait, or used to build, plant, shape the ground or craft. A tombstone gives what its `Taken` lines say since
+ * plugin 3.0.0, and everything it held to whoever emptied it before. An item on the ground has an ID, so each
  * pickup counts once. Gear worn now always stays in the bag, and a death empties the bag into the tombstone and takes
- * off everything worn until the next gear line. Crafting is only seen once a made item reaches a chest or the ground,
- * so something leaving the bag or worn that the bag never had is taken as crafted unseen. The bag is only a guess,
- * kept within the player's slots.
+ * off everything worn that the tombstone holds, as in [emptyIntoTombstone]. Crafting is only seen once a made item
+ * reaches a chest, so something leaving the bag or worn that the bag never had is taken as crafted unseen. The bag is
+ * only a guess, kept within the player's slots.
  */
 export const updateBags = (state: ServerState, event: LogEvent): void => {
   const { snapshot } = state;
@@ -352,6 +399,7 @@ export const updateBags = (state: ServerState, event: LogEvent): void => {
       break;
     case 'itemDropped':
       takeOut(state, character, event.item, event.count);
+      (state.lastDrops[character] ??= {})[event.item] = { timeUtc: event.timeUtc, count: event.count };
       break;
     case 'itemMade':
       payForSeenCraft(state, character, event.item, event.level, event.count);
@@ -361,6 +409,9 @@ export const updateBags = (state: ServerState, event: LogEvent): void => {
         takeOut(state, character, event.item, event.count, true);
       } else {
         addToBag(snapshot, character, event.item, event.count);
+      }
+      if (!event.isStored && event.chest === TOMBSTONE_PREFAB) {
+        addSureItem(state, character, event.item, event.count, event.timeUtc);
       }
       break;
     case 'smelting':
@@ -375,6 +426,23 @@ export const updateBags = (state: ServerState, event: LogEvent): void => {
       break;
     case 'shot':
       takeOut(state, character, shotItemOf(snapshot, event), 1);
+      break;
+    case 'loaded':
+    case 'offered':
+      takeOut(state, character, event.item, event.count);
+      break;
+    case 'baitUsed':
+      takeOut(state, character, event.item, 1);
+      break;
+    case 'saddled':
+      if (event.saddle !== null) {
+        takeOut(state, character, event.saddle, 1);
+      }
+      break;
+    case 'terrainShaped':
+      for (let shape = 0; shape < event.count; shape++) {
+        payFor(state, character, event.piece);
+      }
       break;
     case 'fueled': {
       const fuel = state.fireFuels[event.fire];
@@ -400,10 +468,12 @@ export const updateBags = (state: ServerState, event: LogEvent): void => {
       }
       break;
     case 'tombstoneContents':
-      snapshot.bags[character] = {};
-      snapshot.worn[character] = [];
+      emptyIntoTombstone(snapshot, character, event.items);
       break;
     case 'tombstoneEmptied': {
+      if (event.isTakenLogged) {
+        break;
+      }
       const tombstone = event.owner === null ? undefined : snapshot.deathItems[event.owner];
       for (const [item, count] of Object.entries(tombstone?.items ?? {})) {
         addToBag(snapshot, character, item, count);

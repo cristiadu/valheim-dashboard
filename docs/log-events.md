@@ -175,6 +175,7 @@ when the plugin does not know who it was.
 | Global key set or removed | `Global key set: defeated_eikthyr` | `^Global key (?<change>set\|removed): (?<key>.+)$` |
 | Raid ended | `Raid ended: army_eikthyr` | `^Raid ended: (?<raid>\w+)$` |
 | Boss summoned | `Boss summoned: Eikthyr by Ragnar` | `^Boss summoned: (?<boss>\S+) by (?<summoner>.+)$` |
+| Items given up at an altar, such as a boss offering | `Offered: TrophyDeer x2 at offeraltar_deer by Ragnar` | `^Offered: (?<item>\S+) x(?<count>\d+) at (?<altar>\S+) by (?<player>.+)$` |
 | Boss hurt | `Boss hurt: Eikthyr 50` | `^Boss hurt: (?<boss>\S+) (?<percent>\d+)$` |
 | Boss defeated | `Boss defeated: Eikthyr after 187 seconds by Ragnar, Bjorn` | `^Boss defeated: (?<boss>\S+) after (?<seconds>\d+) seconds by (?<attackers>.+)$` |
 | New in-game day | `Day started: 42` | `^Day started: (?<day>\d+)$` |
@@ -209,12 +210,12 @@ when the plugin does not know who it was.
 | Claimed a bed | `Bed claimed: Ragnar` | `^Bed claimed: (?<character>.+)$` |
 | Named a portal | `Portal named: Swamp camp by Ragnar` | `^Portal named: (?<portal>.+) by (?<player>.+)$` |
 | Ward turned on or off, which only its builder can do | `Ward turned off: guard_stone by Ragnar` | `^Ward turned (?<state>on\|off): (?<ward>\S+) by (?<builder>.+)$` |
-| Items a player made, once more of them sit in chests or on the ground than ever before. An item carried since before the server started counts when it first shows up | `Made: ArrowFlint x20 by Ragnar` | `^Made: (?<item>\S+) x(?<count>\d+) by (?<crafter>.+)$` |
+| Items a player made, once more of them sit in chests than ever before. An item carried since before the server started counts when it first shows up | `Made: ArrowFlint x20 by Ragnar` | `^Made: (?<item>\S+) x(?<count>\d+) by (?<crafter>.+)$` |
 | An item a player made showed up at a higher level | `Upgraded: SwordBronze to level 2 by Ragnar` | `^Upgraded: (?<item>\S+) to level (?<level>\d+) by (?<crafter>.+)$` |
 | Used a forsaken power. Which power is never sent | `Power used: Ragnar` | `^Power used: (?<character>.+)$` |
 | Read a vegvisir or rune stone, which marks a place on the map | `Location revealed: Eikthyrnir by Ragnar` | `^Location revealed: (?<location>\S+) by (?<player>.+)$` |
 | Got on a saddled tame | `Riding: Ragnar on Lox` | `^Riding: (?<player>.+) on (?<creature>\S+)$` |
-| Put a saddle on a tame | `Saddled: Lox by Ragnar` | `^Saddled: (?<creature>\S+) by (?<player>.+)$` |
+| Put a saddle on a tame, with the saddle since plugin 3.0.0 | `Saddled: Lox with SaddleLox by Ragnar` | `^Saddled: (?<creature>\S+)(?: with (?<saddle>\S+))? by (?<player>.+)$` |
 | A tame started following a player | `Tame following: Wolf follows Ragnar` | `^Tame following: (?<creature>\S+) follows (?<player>.+)$` |
 | Started pulling a cart | `Pulling cart: Ragnar with Cart` | `^Pulling cart: (?<player>.+) with (?<cart>\S+)$` |
 | Items destroyed in an obliterator after a player pulled its lever | `Obliterated: Resin x20 in incinerator by Ragnar` | `^Obliterated: (?<item>\S+) x(?<count>\d+) in (?<station>\S+) by (?<player>.+)$` |
@@ -240,7 +241,12 @@ when the plugin does not know who it was.
 | Foods file written | `Foods written: C:\Valheim Server\foods.txt` | `^Foods written: (?<path>.+)$` |
 | Fire fuels file written | `Fire fuels written: C:\Valheim Server\fire-fuels.txt` | `^Fire fuels written: (?<path>.+)$` |
 | Game names file written | `Game names written: C:\Valheim Server\game-names.txt` | `^Game names written: (?<path>.+)$` |
-| Tombstone emptied | `Tombstone emptied: Ragnar by Bjorn` | `^Tombstone emptied: (?<owner>.+?) by (?<player>.+)$` |
+| Tombstone gone, `emptied` before plugin 3.0.0 | `Tombstone gone: Ragnar by Bjorn` | `^Tombstone (?<kind>emptied\|gone): (?<owner>.+?) by (?<player>.+)$` |
+| Ammo loaded into a turret, such as the ballista | `Loaded: TurretBolt x3 in piece_turret by Ragnar` | `^Loaded: (?<item>\S+) x(?<count>\d+) in (?<station>\S+) by (?<player>.+)$` |
+| Ate a portion of a feast, which stays on its table | `Feasted: Ragnar FeastMeadows` | `^Feasted: (?<character>.+) (?<feast>\S+)$` |
+| Ground shaped with the hoe or the cultivator, one line per player and shape each scan | `Terrain: raise x4 by Ragnar` | `^Terrain: (?<piece>\S+) x(?<count>\d+) by (?<player>.+)$` |
+| Bait a fish took | `Bait used: FishingBait by Ragnar` | `^Bait used: (?<item>\S+) by (?<player>.+)$` |
+| Map table file written | `Map table written: C:\Valheim Server\map-table-Cotil.txt` | `^Map table written: (?<path>.+)$` |
 
 - **Chat** only reaches the server when another player is online to receive it. `said` is normal
   talk, `shouted` reaches everyone, `whispered` reaches players close by.
@@ -260,10 +266,20 @@ when the plugin does not know who it was.
 - **Creature killed** lists every player who hit the creature, since each creature remembers them.
   Creatures that die without a player hitting them are not logged, except tames (`Tame died`).
   `level` is 1 for a creature with no stars.
-- **Sign written**, **Item hung**, **Stored**, **Taken** and **Tombstone emptied** name the player whose
-  game changed the object. A game takes over an object before it changes it.
+- **Sign written** and **Item hung** name the player whose game changed the object. A game takes over an object
+  before it changes it.
+- **Stored** and **Taken** name the player whose game sent the change since plugin 3.0.0, since another player, a
+  cart's puller or a ship's crew can take the chest over before the next scan. Before, they named the chest's owner at
+  the scan. Tombstones get these lines too since 3.0.0, with the chest `Player_tombstone`, so each player who loots one
+  is named. **Tombstone gone** names the player whose game destroyed it once empty, who took whatever it still held at
+  the last scan. **Tombstone emptied**, before 3.0.0, gave that player everything it held.
 - **Picked up** is only logged when that player stands within 10 meters of the item, since items left
-  alone despawn, and no creature that eats off the ground stands within 3 meters of it. The game marks an
+  alone despawn, and no creature that eats off the ground stands within 3 meters of it. A game with more than 200
+  items around merges piles of the same item within 4 meters into one stack, destroying the others. Since plugin
+  3.0.0, a destroyed pile next to such a pile waits until the next scan: when that pile grew by as much, it was a
+  merge and is not logged. Since 3.0.0 it names the player whose game destroyed the item, and leaves out an item placed
+  as a piece and an egg that hatched. A pile only partly picked up, by a bag with room for some of it, is logged with
+  how many left it and an `item` ID of the pile's ID, `+` and what it still holds, such as `52731986:1420+43`. The game marks an
   item the first time it reaches anyone's inventory, and the mark stays through drops and chests. An item
   with the mark is logged as **Picked up again**. `item` is the object ID the item had on the ground; lines from
   before plugin 2.15.0 have none.
@@ -295,7 +311,10 @@ when the plugin does not know who it was.
   so the hit is on the creature closest to where the number shows. A swing that hits nothing, a tree or a rock is not counted.
   Tools and bows are left out. Plugin 2.27.0 logged the hit that killed a creature on the sound or effect that took
   its place, such as `sfx_sword_swing`. Since 2.28.0 that hit counts for the creature, and the parser skips the old lines.
-- **Shot** is logged since plugin 2.21.0 when a flying arrow or bolt is gone. The shooter's game makes it, so its
+- **Shot** is logged since plugin 2.21.0 when a flying arrow or bolt is gone. Since 3.0.0 it covers bombs and other
+  items a throw uses up, and each item a catapult launches, which names itself on its flying object. A thrown spear
+  lands as an item, so its drop line covers it, and ammo no player's weapon takes, such as ballista bolts, is a
+  turret's shot and left out. The shooter's game makes it, so its
   object ID starts with the shooter's ID. Some ammo shares its flying object, as wood arrows do with other arrows,
   so the object can't tell which one it was. Since plugin 2.33.0 such a shot names each kind it may be, with `/`
   between them. Before, it wasn't logged.
@@ -315,6 +334,34 @@ when the plugin does not know who it was.
 - **Terrain written** is logged once per world, when the plugin writes the land type of every 32 m square
   next to `logs.txt`. Rows go north to south; each letter is a biome (`M` Meadows, `B` Black Forest, `S` Swamp,
   `O` Mountain, `P` Plains, `I` Mistlands, `A` Ashlands, `N` Deep North), `~` is water and `.` is outside the world.
+- **Made** and **Upgraded** come from the maker's name, which the game writes on an item only when it is crafted. The
+  server never sees a craft or a bag, so an item counts once it reaches a chest. Since plugin 3.0.0:
+  - Items on the ground don't count. They came out of someone's bag, as a drop or a thrown spear.
+  - A count only counts once two scans in a row, 5 seconds apart, hold it. An item dragged out of a chest shows up on
+    the ground a moment before the chest loses it.
+  - A stack added to another in a bag takes that stack's maker, so a player who picks up someone else's arrows and
+    stores them would look like their maker. A maker's new items only count up to how many more of that item, by any
+    maker, the chests hold than ever before.
+
+  An upgrade writes the upgrader as the maker. Items used up and made again up to the same count are not logged.
+- **Offered** is logged when an altar spawns its boss, with what it takes, unless the altar takes its items off item
+  stands, which **Item hung** already logged. An altar that gives an item instead logs it when the item appears.
+  **Boss summoned** names the player who asked the altar since plugin 3.0.0; before, it named the player whose game
+  ran the altar.
+- **Loaded** is logged when a turret holds more ammo than at the last scan. Ammo loaded while it shoots between two
+  scans is undercounted.
+- **Feasted** is logged when a feast's game tells everyone a portion was eaten, naming the player who asked it. No
+  **Ate something** line follows for that meal.
+- **Terrain** counts the swings of a hoe or cultivator, one per piece placed, less the crops planted. Which shape it was
+  comes from the change call when the player does not run the ground, or else from the size of the last change the
+  ground near them saved, so two shapes of the same size can be told apart only the first way.
+- **Bait used** is logged when a float goes after a fish took the hook. Bait a cast takes comes back otherwise.
+- **Fueled** covers shield generators since plugin 3.0.0.
+- **Map table written** is logged when a map table changed and the plugin wrote `map-table-<world>.txt` next to
+  `logs.txt`: the terrain file's first line and rows, with `#` for each square any table shows as explored, then one
+  `pin x z type checked name` line per pin.
+- Since plugin 3.0.0, an object the server destroys itself, because a game sent data for it after it was destroyed, logs
+  nothing.
 - **Gear** is logged the first time a player wears or holds an item since the server started.
 - **Wearing** lists every piece a player wears, holds or carries on the back, by prefab and sorted, each time
   that list changes and the first time the player is seen after a start. `has nothing` means nothing at all.

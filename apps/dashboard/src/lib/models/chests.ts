@@ -79,3 +79,6 @@ export type StockRow = {
 
 /** Prefab of the player, whose bag grid is in [CONTAINER_SIZES]. */
 export const PLAYER_PREFAB = 'Player';
+
+/** Prefab of a player's tombstone, which `Taken` lines name since plugin 3.0.0. */
+export const TOMBSTONE_PREFAB = 'Player_tombstone';

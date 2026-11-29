@@ -1,3 +1,4 @@
+import { readFile, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import type { SnapshotChange } from '#/lib/models/app';
@@ -14,6 +15,7 @@ import {
   GAME_NAMES_FILE_NAME,
   HISTORY_FOLDER_NAME,
   ITEM_STACKS_FILE_NAME,
+  MAP_TABLE_FILE_PREFIX,
   PLAYER_VITALS_FILE_NAME,
   PIECE_COSTS_FILE_NAME,
   type ServerState,
@@ -24,7 +26,7 @@ import {
 } from '#/lib/server/models';
 import { readVitals } from '#/lib/server/player-vitals';
 import { addSavedBosses, createServerState, readLogLine, startNewLog } from '#/lib/server/server-state';
-import { readTerrain, setTerrain } from '#/lib/server/terrain';
+import { readTerrain, setTableExplored, setTerrain, tableSquaresOf } from '#/lib/server/terrain';
 import { setGameNames } from '#/lib/text';
 import { readSavedGlobalKeys } from '#/lib/server/world-save';
 import { changeBetween } from '#/lib/snapshot-change';
@@ -86,6 +88,28 @@ const readWorldTerrain = async (follower: Follower): Promise<void> => {
   }
 };
 
+/**
+ * Reads the map table file the plugin writes next to the log whenever a map table changes, when it changed since the
+ * last read. A world with no map table has no file.
+ */
+const readMapTable = async (follower: Follower): Promise<void> => {
+  const { world } = follower.state.snapshot;
+  if (world === null) {
+    return;
+  }
+  const path = join(follower.folder, `${MAP_TABLE_FILE_PREFIX}${world}.txt`);
+  try {
+    const { mtimeMs } = await stat(path);
+    if (mtimeMs !== follower.mapTableChangedMs) {
+      setTableExplored(follower.state, tableSquaresOf(await readFile(path, 'utf8')));
+      follower.mapTableChangedMs = mtimeMs;
+      follower.hasNewLines = true;
+    }
+  } catch {
+    follower.mapTableChangedMs = null;
+  }
+};
+
 /** Reads the item stacks, piece costs, craft costs, foods and fire fuels files the plugin writes next to the log in [folder] into [state]. */
 const loadGameData = async (state: ServerState, folder: string): Promise<void> => {
   state.snapshot.itemStacks = await readItemStacks(join(folder, ITEM_STACKS_FILE_NAME));
@@ -144,6 +168,7 @@ const poll = async (follower: Follower): Promise<void> => {
   }
   await readSavedBosses(follower);
   await readWorldTerrain(follower);
+  await readMapTable(follower);
   await readGameData(follower);
   await readPlayerVitals(follower);
   if (follower.hasNewLines) {
@@ -196,6 +221,7 @@ const start = async (): Promise<Follower> => {
     terrainRead: null,
     gameDataRead: null,
     vitalsChangedMs: null,
+    mapTableChangedMs: null,
     reportedMissing: new Set(),
     tail: new LogTail(config.logFile, {
       onLine: (line) => {

@@ -240,6 +240,28 @@ describe('updateBags', () => {
     expect(bag).toEqual({ Wood: 21 });
   });
 
+  it('takes no cost and counts nothing made for a made line that only repeats a drop', () => {
+    // GIVEN a flint spear takes 5 wood, and Ragnar picks up 10 wood and a spear, then drops the spear, and an older
+    // plugin logs it as made in the same second, and again 6 seconds later
+    state.craftCosts = { SpearFlint: { 1: { yields: 1, items: { Wood: 5 } } } };
+    readLines(state, [
+      ...RUN_START,
+      logLine('03:00:00', 'Picked up: Wood x10 by Ragnar'),
+      logLine('03:00:00', 'Picked up again: SpearFlint x1 by Ragnar (item 52731986:1400)'),
+      logLine('03:00:01', 'Dropped: SpearFlint x1 by Ragnar (item 52731986:1420)'),
+      logLine('03:00:01', 'Made: SpearFlint x1 by Ragnar'),
+      logLine('03:00:07', 'Made: SpearFlint x1 by Ragnar'),
+    ]);
+
+    // WHEN his bag and what he made are read
+    const bag = state.snapshot.bags['Ragnar'];
+    const made = state.snapshot.activities.filter((activity) => activity.kind === 'made').map((activity) => activity.things);
+
+    // THEN only the made line after the drop's 5 seconds took wood and counts as made
+    expect(bag).toEqual({ Wood: 5 });
+    expect(made).toEqual([{ SpearFlint: 1 }]);
+  });
+
   it('takes the cost of arrows shot that the bag never had, as they were crafted unseen', () => {
     // GIVEN 20 wood arrows take 8 wood, and Ragnar picks up 10 wood, then shoots 2 wood arrows nobody saw him make
     state.craftCosts = { ArrowWood: { 1: { yields: 20, items: { Wood: 8 } } } };
@@ -348,6 +370,67 @@ describe('updateBags', () => {
 
     // THEN the hammer is there once
     expect(bag).toEqual({ Hammer: 1, Wood: 10 });
+  });
+
+  it('keeps gear still worn after death that the tombstone does not hold, as when the world keeps equipment', () => {
+    // GIVEN Ragnar wears a helmet and holds a sword, carries wood, and dies with only the wood in his tombstone
+    readLines(state, [
+      ...RUN_START,
+      logLine('03:00:00', 'Picked up: Wood x10 by Ragnar'),
+      logLine('03:00:01', 'Wearing: Ragnar has HelmetBronze, SwordBronze'),
+      logLine('03:01:00', 'Tombstone: Ragnar at 70 20 holds Wood x10'),
+    ]);
+
+    // WHEN his bag and what he wears are read
+    const bag = state.snapshot.bags['Ragnar'];
+    const worn = state.snapshot.worn['Ragnar'];
+
+    // THEN the helmet and sword stayed on him and the wood is in the tombstone
+    expect(bag).toEqual({ HelmetBronze: 1, SwordBronze: 1 });
+    expect(worn).toEqual(['HelmetBronze', 'SwordBronze']);
+  });
+
+  it('takes out ammo loaded, offerings, bait, saddles and the stone the hoe raised ground with', () => {
+    // GIVEN raising ground takes 4 stone, and Ragnar takes bolts, trophies, bait, a saddle and stone from a chest, then
+    // loads two bolts, offers two trophies, loses one bait, saddles a lox and raises ground twice
+    state.pieceCosts = { raise: { Stone: 4 } };
+    readLines(state, [
+      ...RUN_START,
+      logLine('03:00:00', 'Taken: TurretBolt x5 from piece_chest_wood by Ragnar'),
+      logLine('03:00:00', 'Taken: TrophyDeer x2 from piece_chest_wood by Ragnar'),
+      logLine('03:00:00', 'Taken: FishingBait x10 from piece_chest_wood by Ragnar'),
+      logLine('03:00:00', 'Taken: SaddleLox x1 from piece_chest_wood by Ragnar'),
+      logLine('03:00:00', 'Taken: Stone x10 from piece_chest_wood by Ragnar'),
+      logLine('03:00:01', 'Loaded: TurretBolt x2 in piece_turret by Ragnar'),
+      logLine('03:00:02', 'Offered: TrophyDeer x2 at offeraltar_deer by Ragnar'),
+      logLine('03:00:03', 'Bait used: FishingBait by Ragnar'),
+      logLine('03:00:04', 'Saddled: Lox with SaddleLox by Ragnar'),
+      logLine('03:00:05', 'Terrain: raise x2 by Ragnar'),
+    ]);
+
+    // WHEN his bag is read
+    const bag = state.snapshot.bags['Ragnar'];
+
+    // THEN what he used is gone
+    expect(bag).toEqual({ TurretBolt: 3, FishingBait: 9, Stone: 2 });
+  });
+
+  it('gives each player what they took from a tombstone, and nothing more when it is gone', () => {
+    // GIVEN Ragnar dies with a sword and coins, Bjorn takes the coins and Ragnar the sword, and the tombstone goes
+    readLines(state, [
+      ...RUN_START,
+      logLine('03:00:00', 'Tombstone: Ragnar at 70 20 holds SwordBronze x1, Coins x55'),
+      logLine('03:01:00', 'Taken: Coins x55 from Player_tombstone by Bjorn'),
+      logLine('03:01:05', 'Taken: SwordBronze x1 from Player_tombstone by Ragnar'),
+      logLine('03:01:05', 'Tombstone gone: Ragnar by Ragnar'),
+    ]);
+
+    // WHEN their bags are read
+    const { bags } = state.snapshot;
+
+    // THEN each has only what they took
+    expect(bags['Ragnar']).toEqual({ SwordBronze: 1 });
+    expect(bags['Bjorn']).toEqual({ Coins: 55 });
   });
 
   it('takes out the food carried most when the log does not say which, but not one still in effect', () => {
