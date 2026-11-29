@@ -172,6 +172,15 @@ namespace ValheimDashboard.EventLog
         /// </summary>
         private static void LogAdded(ZDO station, List<string> before, List<string> now)
         {
+            foreach (KeyValuePair<string, int> item in AddedTo(before, now))
+            {
+                GameEventLog.Write($"Smelting: {item.Key} x{item.Value} in {Names.PrefabName(station)} by {Doer(station)}");
+            }
+        }
+
+        /// <summary>Returns how many of each item were queued from [before] to [now], where the station worked from the front.</summary>
+        internal static Dictionary<string, int> AddedTo(List<string> before, List<string> now)
+        {
             int processed = 0;
             while (processed < before.Count && !IsPrefix(before, processed, now))
             {
@@ -183,14 +192,11 @@ namespace ValheimDashboard.EventLog
                 added.TryGetValue(now[i], out int count);
                 added[now[i]] = count + 1;
             }
-            foreach (KeyValuePair<string, int> item in added)
-            {
-                GameEventLog.Write($"Smelting: {item.Key} x{item.Value} in {Names.PrefabName(station)} by {Doer(station)}");
-            }
+            return added;
         }
 
         /// <summary>Returns true when [before] from [start] on is the start of [now].</summary>
-        private static bool IsPrefix(List<string> before, int start, List<string> now)
+        internal static bool IsPrefix(List<string> before, int start, List<string> now)
         {
             if (before.Count - start > now.Count)
             {

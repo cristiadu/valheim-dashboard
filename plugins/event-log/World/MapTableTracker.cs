@@ -87,7 +87,7 @@ namespace ValheimDashboard.EventLog
         /// line matches the terrain file's; each line after it is one row of squares from west to east, northmost row
         /// first, then one line per pin: <c>pin x z type checked name</c>.
         /// </summary>
-        private static string Write(List<byte[]> maps, float pixelMeters, string path)
+        internal static string Write(List<byte[]> maps, float pixelMeters, string path)
         {
             int first = -Mathf.CeilToInt(WorldGenerator.waterEdge / SquareMeters);
             int side = -2 * first;
@@ -118,7 +118,7 @@ namespace ValheimDashboard.EventLog
         /// Marks in [explored] each square of [side] by [side], starting at square [first], that table data [map] shows as
         /// explored, and adds its pins to [pins] by place. A pixel marks the square its center falls in.
         /// </summary>
-        private static void Read(byte[] map, float pixelMeters, int first, int side, bool[] explored, Dictionary<string, string> pins)
+        internal static void Read(byte[] map, float pixelMeters, int first, int side, bool[] explored, Dictionary<string, string> pins)
         {
             using BinaryReader reader = new BinaryReader(new MemoryStream(Utils.Decompress(map)));
             int version = reader.ReadInt32();
