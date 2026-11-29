@@ -157,6 +157,22 @@ export type Config = {
 /** The owner's settings: the owner password and the IP address the owner browses from, each null when not set. */
 export type OwnerSettings = { password: string | null; ip: string | null };
 
+/**
+ * Whether a request counts as the owner's, and if not why not: `local` is made on this PC, `owner` typed the owner
+ * password and comes from the owner's IP, `no-owner-settings` means the owner file has no password or IP,
+ * `not-signed-in` lacks the owner cookie, and `wrong-ip` has the cookie but comes from another address.
+ */
+export type OwnerVerdict = 'local' | 'owner' | 'no-owner-settings' | 'not-signed-in' | 'wrong-ip';
+
+/** Paths the browser fetches by the dozen, which are left out of the request log. */
+export const UNLOGGED_PATH_PREFIXES = ['/_app/', '/icons/', '/favicon', '/api/stream'];
+
+/** Paths whose request log line also says whether the request counted as the owner's. */
+export const OWNER_LOGGED_PATHS = ['/api/admins', '/password'];
+
+/** Longest forwarded address kept in a log line, since a visitor can send any text there. */
+export const MAX_LOGGED_ADDRESS_LENGTH = 100;
+
 /** Name of the file next to the server's log that holds the owner's settings, one `password:` or `ip:` line each. */
 export const OWNER_FILE_NAME = 'owner.txt';
 

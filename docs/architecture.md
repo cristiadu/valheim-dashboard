@@ -572,7 +572,7 @@ Every log lives in `C:\Valheim Server`.
 | --- | --- |
 | `logs.txt` | The Valheim server, the event log plugin and BepInEx |
 | `log-history\*.txt` | The event log plugin, one file per server run |
-| `dashboard.log` | The Dashboard window, with the dashboard's output |
+| `dashboard.log` | The Dashboard window, with the dashboard's output: starts, errors and one line per page or API request (`time method path status duration from=<X-Forwarded-For> [owner=<why>]`; files, icons and the live stream are left out, and cookies, passwords and bodies are never written) |
 | `updater.log` | The Updater window: what it updated, skipped or is waiting for |
 | `updater-state.json` | The Updater window: commits of the running dashboard and the installed plugin |
 | `zrok.log` | zrok's output while it shares the link |

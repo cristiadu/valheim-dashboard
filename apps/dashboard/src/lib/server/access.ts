@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 import { readConfig } from '#/lib/server/config';
-import { type AccessDecision, FORWARDED_HEADER, LOCAL_HOSTNAMES, type OwnerSettings } from '#/lib/server/models';
+import { type AccessDecision, FORWARDED_HEADER, LOCAL_HOSTNAMES, type OwnerSettings, type OwnerVerdict } from '#/lib/server/models';
 import { readOwnerSettings } from '#/lib/server/owner';
 
 /** Password friends type, read once when the dashboard starts. */
@@ -38,18 +38,26 @@ export const clientIpOf = (request: Request): string | null => {
 };
 
 /**
- * True when [request] may change admins and settings: the request is made on this PC, or it is the owner, who both
- * typed the owner password (the [cookieToken] holds it) and comes from the owner's IP address. Friends with the server
- * password are neither.
+ * Says whether [request] counts as the owner's and, when it does not, why not. The owner both typed the owner password
+ * (the [cookieToken] holds it) and comes from the owner's IP address. Friends with the server password are neither.
  */
-export const isOwnerRequest = (request: Request, owner: OwnerSettings, cookieToken: string | undefined): boolean => {
+export const ownerVerdict = (request: Request, owner: OwnerSettings, cookieToken: string | undefined): OwnerVerdict => {
   if (isLocalRequest(request)) {
-    return true;
+    return 'local';
   }
-  if (owner.password === null || owner.ip === null || cookieToken === undefined) {
-    return false;
+  if (owner.password === null || owner.ip === null) {
+    return 'no-owner-settings';
   }
-  return isSameSecret(cookieToken, ownerTokenOf(owner.password)) && clientIpOf(request) === owner.ip;
+  if (cookieToken === undefined || !isSameSecret(cookieToken, ownerTokenOf(owner.password))) {
+    return 'not-signed-in';
+  }
+  return clientIpOf(request) === owner.ip ? 'owner' : 'wrong-ip';
+};
+
+/** True when [request] may change admins and settings: it is made on this PC or it is the owner's, see [ownerVerdict]. */
+export const isOwnerRequest = (request: Request, owner: OwnerSettings, cookieToken: string | undefined): boolean => {
+  const verdict = ownerVerdict(request, owner, cookieToken);
+  return verdict === 'local' || verdict === 'owner';
 };
 
 /**
