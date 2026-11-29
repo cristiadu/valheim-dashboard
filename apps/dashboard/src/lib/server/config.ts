@@ -14,5 +14,7 @@ export const readConfig = (env: Record<string, string | undefined>, nowMs = Date
     logFile: env.LOG_FILE?.trim() || DEFAULT_LOG_FILE,
     serverUtcOffsetMinutes,
     password: env.DASHBOARD_PASSWORD?.trim() || null,
+    serverDir: env.SERVER_DIR?.trim() || null,
+    repoRoot: env.REPO_ROOT?.trim() || null,
   };
 };

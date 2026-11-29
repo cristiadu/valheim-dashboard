@@ -158,6 +158,10 @@ export type Config = {
   serverUtcOffsetMinutes: number;
   /** Password friends type to open the page from outside this PC, or null when none is set. From `DASHBOARD_PASSWORD`. */
   password: string | null;
+  /** Folder with `start_headless_server.bat`, or null when `SERVER_DIR` is not set. */
+  serverDir: string | null;
+  /** Checkout of this repo, so a restart can run `scripts/start-valheim.ps1`, or null when `REPO_ROOT` is not set. */
+  repoRoot: string | null;
 };
 
 /** The owner's settings: the owner password and the IP address the owner browses from, each null when not set. */
@@ -174,10 +178,16 @@ export type OwnerVerdict = 'local' | 'owner' | 'no-owner-settings' | 'not-signed
 export const UNLOGGED_PATH_PREFIXES = ['/_app/', '/icons/', '/favicon', '/api/stream'];
 
 /** Paths whose request log line also says whether the request counted as the owner's. */
-export const OWNER_LOGGED_PATHS = ['/api/admins', '/password'];
+export const OWNER_LOGGED_PATHS = ['/api/admins', '/api/world-settings', '/password'];
 
 /** Longest forwarded address kept in a log line, since a visitor can send any text there. */
 export const MAX_LOGGED_ADDRESS_LENGTH = 100;
+
+/** Name of the file next to the log that asks for a restart once nobody is online, so saved world settings take effect. */
+export const SETTINGS_RESTART_FILE_NAME = 'settings-restart.txt';
+
+/** Name of the batch file Valheim ships to start the dedicated server. */
+export const GAME_SERVER_START_FILE_NAME = 'start_headless_server.bat';
 
 /** Name of the file next to the server's log that holds the owner's settings, one `password:` or `ip:` line each. */
 export const OWNER_FILE_NAME = 'owner.txt';

@@ -30,8 +30,9 @@ Then open `http://localhost:3000`.
 every 5 minutes. A commit that changes the dashboard or its packages rebuilds and restarts it. When the event log plugin changed and
 nobody is online, it installs that plugin on the game server. It builds the dashboard if there is no build
 yet, and starts it again 5 seconds after it stops. Its output goes to `dashboard.log`, in the same folder as
-the server's `logs.txt`. The start script sets `HOST` to `127.0.0.1` and `DASHBOARD_PASSWORD` from the
-Valheim server's `-password` in `start_headless_server.bat`.
+the server's `logs.txt`. The start script sets `HOST` to `127.0.0.1`, `DASHBOARD_PASSWORD` from the
+Valheim server's `-password` in `start_headless_server.bat`, and `SERVER_DIR` and `REPO_ROOT` so the dashboard can
+rewrite that start file and restart the game server.
 
 ```powershell
 .\scripts\start-valheim.ps1
@@ -47,6 +48,8 @@ If Windows blocks scripts, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSig
 | `PORT` | `3000` | Port the dashboard listens on |
 | `HOST` | `0.0.0.0` | Address it listens on. The start script sets `127.0.0.1`, so only this PC reaches it directly |
 | `DASHBOARD_PASSWORD` | None | Password friends type on the password page when they come in through the shared link. The start script uses the Valheim server's `-password` from `start_headless_server.bat` |
+| `SERVER_DIR` | None | Folder with `start_headless_server.bat`. The start script sets it. Without it, world settings cannot be read |
+| `REPO_ROOT` | None | This repo, so a restart can run `scripts/start-valheim.ps1`. The start script sets it |
 
 ### Owner settings
 
@@ -61,6 +64,13 @@ ip: your IP address
 Find your IP address by opening `https://api.ipify.org` in the browser you use for the shared link. Lines left empty mean
 the owner can't sign in. The dashboard reads the file when it starts, so restart it after you change it. The file is not
 in the repo, so keep it out of git.
+
+### World settings
+
+The Server tab shows the world preset, the five sliders (combat, death penalty, resources, raids, portals) and the four
+checkboxes (`nobuildcost`, `playerevents`, `passivemobs`, `nomap`). The dedicated server has no day-only option. The
+owner saves them into `start_headless_server.bat`. The server reads that file only when it starts, so a running server
+restarts when nobody is online. A stopped server stays stopped. The name, password, world and port are left as they are.
 
 ## How it decides what is true
 

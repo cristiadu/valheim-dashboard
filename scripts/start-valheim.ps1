@@ -27,7 +27,7 @@ param(
   [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
   # Which window this run is. All starts the dashboard and the link, then keeps checking main. Each of the
   # others is one window's job, started by All.
-  [ValidateSet('All', 'Dashboard', 'Link')]
+  [ValidateSet('All', 'Dashboard', 'Link', 'GameServer')]
   [string]$Part = 'All',
   # When set, this run only sends Ctrl+C to that process's console, then exits. Stopping the game server
   # starts a separate PowerShell for this, because attaching to the server's console detaches from this one.
@@ -410,6 +410,9 @@ function Start-DashboardLoop {
   # Only this PC reaches the dashboard directly. Friends come in through the zrok link.
   $env:HOST = '127.0.0.1'
   $env:DASHBOARD_PASSWORD = Get-GameServerPassword $ServerDir
+  # The dashboard rewrites the start file's world settings and restarts the game server through this script.
+  $env:SERVER_DIR = $ServerDir
+  $env:REPO_ROOT = $RepoRoot
   if (-not $env:DASHBOARD_PASSWORD) {
     Write-LogLine $DashboardLog "Warning: no -password in the server's start file in $ServerDir. The shared link turns everyone away."
   }
@@ -556,6 +559,10 @@ if ($Part -eq 'Dashboard') {
 }
 if ($Part -eq 'Link') {
   Start-LinkLoop
+  return
+}
+if ($Part -eq 'GameServer') {
+  Start-GameServer $ServerDir
   return
 }
 
