@@ -197,6 +197,26 @@ describe('server state', () => {
     ]);
   });
 
+  it('counts items retrieved from a tombstone as retrieved, not as taken from chests', () => {
+    // GIVEN Ragnar dies with coins and a sword, then takes them back from his tombstone and takes wood from a chest
+    readLines(state, [
+      ...RUN_START,
+      logLine('03:00:00', 'Tombstone: Ragnar at 70 20 holds SwordBronze x1, Coins x55'),
+      logLine('03:01:00', 'Taken: Coins x55 from Player_tombstone by Ragnar'),
+      logLine('03:01:01', 'Taken: SwordBronze x1 from Player_tombstone by Ragnar'),
+      logLine('03:02:00', 'Taken: Wood x5 from piece_chest_wood by Ragnar'),
+    ]);
+
+    // WHEN the activities are listed
+    const kinds = state.snapshot.activities.map((activity) => [activity.player, activity.kind, activity.things]);
+
+    // THEN the tombstone items are retrieved and the chest items are taken
+    expect(kinds).toEqual([
+      ['Ragnar', 'retrieved', { Coins: 55, SwordBronze: 1 }],
+      ['Ragnar', 'taken', { Wood: 5 }],
+    ]);
+  });
+
   it('keeps crafting station visits and emotes as activities per player', () => {
     // GIVEN Yan opens the forge and the workbench, and waves twice
     readLines(state, [

@@ -261,8 +261,35 @@ const visitSource = (snapshot: Snapshot, character: string, timeUtc: string): So
   return { total: lines.length, lines };
 };
 
+/** How close the items a player retrieved and the tombstone gone line must be to read as one action. */
+const RETRIEVED_JOIN_MS = MS_PER_MINUTE;
+
+/** True when [event] is a player's own tombstone, gone once they took its items back. */
+const isOwnTombstoneGone = (event: StoryEvent): event is Extract<StoryEvent, { type: 'tombstoneEmptied' }> =>
+  event.type === 'tombstoneEmptied' && event.isTakenLogged && event.owner === event.player;
+
+/** The stretch of items a player retrieved that ends at the same time as [event], or nothing when there is none. */
+const retrievedAt = (snapshot: Snapshot, event: Extract<StoryEvent, { type: 'tombstoneEmptied' }>): ActivityRecord | undefined =>
+  snapshot.activities.find(
+    (activity) =>
+      activity.kind === 'retrieved' &&
+      activity.player === event.player &&
+      Math.abs(Date.parse(activity.endUtc) - Date.parse(event.timeUtc)) <= RETRIEVED_JOIN_MS,
+  );
+
 /** Everything that happened, newest first: joins and leaves from the sessions, game events, activity and chat. */
 export const storyOf = (snapshot: Snapshot): StoryItem[] => {
+  // A player taking back their own tombstone reads as one line: the items retrieved, with the tombstone gone as its source.
+  const joinedEvents = new Map<StoryEvent, ActivityRecord>();
+  const joinedActivities = new Map<ActivityRecord, StoryEvent>();
+  for (const event of snapshot.events) {
+    const activity = isOwnTombstoneGone(event) ? retrievedAt(snapshot, event) : undefined;
+    if (activity !== undefined && !joinedActivities.has(activity)) {
+      joinedEvents.set(event, activity);
+      joinedActivities.set(activity, event);
+    }
+  }
+
   const sessionItems = snapshot.sessions.flatMap((session): StoryItem[] => [
     {
       timeUtc: session.startUtc,
@@ -276,12 +303,16 @@ export const storyOf = (snapshot: Snapshot): StoryItem[] => {
   ]);
   const players = new Set(snapshot.sessions.map((session) => session.character));
   const eventItems = snapshot.events
-    .filter((event) => !snapshot.events.some((other) => isPlainLineOf(other, event)))
+    .filter((event) => !joinedEvents.has(event) && !snapshot.events.some((other) => isPlainLineOf(other, event)))
     .map((event) => {
       const item = eventItem(event, players);
       return { ...item, source: eventSource(event, snapshot.events, item.kind) };
     });
-  const activityItems = snapshot.activities.map((activity) => ({ ...activityItem(activity), source: activity.source }));
+  const activityItems = snapshot.activities.map((activity) => {
+    const event = joinedActivities.get(activity);
+    const source = event === undefined ? activity.source : mergedSource([activity.source, eventSource(event, snapshot.events, 'items')]);
+    return { ...activityItem(activity), source };
+  });
   const chatItems = snapshot.chat.map((chat) => ({ ...chatItem(chat), source: { total: 1, lines: [{ timeUtc: chat.timeUtc, line: chat.line, kind: 'chat' as const }] } }));
   return [...sessionItems, ...eventItems, ...activityItems, ...chatItems].sort((a, b) => Date.parse(b.timeUtc) - Date.parse(a.timeUtc));
 };

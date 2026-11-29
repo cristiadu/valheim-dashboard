@@ -26,6 +26,33 @@ describe('storyOf', () => {
     ]);
   });
 
+  it('joins a player retrieving their own tombstone with the items into one line', () => {
+    // GIVEN Ragnar retrieved 55 coins from his tombstone, and the tombstone went at the same time
+    const snapshot = snapshotWith({
+      activities: [
+        {
+          player: 'Ragnar',
+          kind: 'retrieved',
+          startUtc: '2026-10-29T10:01:00.000Z',
+          endUtc: '2026-10-29T10:01:55.000Z',
+          things: { Coins: 55 },
+          source: { total: 1, lines: [{ timeUtc: '2026-10-29T10:01:55.000Z', line: 'Taken line', kind: 'items' }] },
+        },
+      ],
+      events: [
+        { type: 'tombstoneEmptied', timeUtc: '2026-10-29T10:01:58.000Z', owner: 'Ragnar', player: 'Ragnar', isTakenLogged: true, line: 'Tombstone gone line' },
+      ],
+    });
+
+    // WHEN the story is made
+    const story = storyOf(snapshot);
+
+    // THEN one line says what was retrieved, with both log lines behind it
+    expect(story.map((item) => [item.kind, item.text, item.source.total])).toEqual([
+      ['items', 'Ragnar retrieved 55 items from a tombstone', 2],
+    ]);
+  });
+
   it('tells building in one line per stretch, naming every piece, most first', () => {
     // GIVEN Ragnar built five kinds of pieces, then one of his pieces and one of an unknown builder were destroyed
     const snapshot = snapshotWith({
