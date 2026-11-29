@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { changeRefusal, checkAccess, clientIpOf, isSameSecret, ownerTokenOf, passwordToken } from '#/lib/server/access';
+import { changeRefusal, checkAccess, clientIpOf, isSameSecret, ownerTokenOf, ownerVerdict, passwordToken } from '#/lib/server/access';
 import type { OwnerSettings } from '#/lib/server/models';
 import { requestTo, TUNNEL_HOST } from '#/lib/test-common';
 
@@ -169,6 +169,81 @@ describe('clientIpOf', () => {
     expect(ip).toBe('203.0.113.7');
   });
 });
+
+describe('ownerVerdict', () => {
+  /** The owner's settings in these tests: password ownerpass, from the address 198.51.100.4. */
+  const OWNER: OwnerSettings = { password: 'ownerpass', ip: '198.51.100.4' };
+
+  /** Cookie the owner's browser holds after typing ownerpass. */
+  const OWNER_TOKEN = ownerTokenOf('ownerpass');
+
+  it('says local for a request made on this PC', () => {
+    // GIVEN a request made on this PC, with no owner sign-in
+    const request = requestTo('localhost:3000');
+
+    // WHEN the verdict is made
+    const verdict = ownerVerdict(request, OWNER, undefined);
+
+    // THEN it is local
+    expect(verdict).toBe('local');
+  });
+
+  it('says owner for the owner password and the owner IP', () => {
+    // GIVEN the owner's cookie, sent from the owner's address
+    const request = requestTo(TUNNEL_HOST, { 'x-forwarded-for': '198.51.100.4' });
+
+    // WHEN the verdict is made
+    const verdict = ownerVerdict(request, OWNER, OWNER_TOKEN);
+
+    // THEN it is owner
+    expect(verdict).toBe('owner');
+  });
+
+  it('says wrong-ip when the owner cookie comes from another address', () => {
+    // GIVEN the owner's cookie, sent from an address that is not the owner's
+    const request = requestTo(TUNNEL_HOST, { 'x-forwarded-for': '203.0.113.7' });
+
+    // WHEN the verdict is made
+    const verdict = ownerVerdict(request, OWNER, OWNER_TOKEN);
+
+    // THEN it is wrong-ip
+    expect(verdict).toBe('wrong-ip');
+  });
+
+  it('says wrong-ip when the tunnel sends no address at all', () => {
+    // GIVEN the owner's cookie on a request whose host is the tunnel's but with no forwarded address
+    const request = requestTo(TUNNEL_HOST);
+
+    // WHEN the verdict is made
+    const verdict = ownerVerdict(request, OWNER, OWNER_TOKEN);
+
+    // THEN it is wrong-ip, since there is no address to match
+    expect(verdict).toBe('wrong-ip');
+  });
+
+  it('says not-signed-in without the owner cookie', () => {
+    // GIVEN the owner's address and no cookie
+    const request = requestTo(TUNNEL_HOST, { 'x-forwarded-for': '198.51.100.4' });
+
+    // WHEN the verdict is made
+    const verdict = ownerVerdict(request, OWNER, undefined);
+
+    // THEN it is not-signed-in
+    expect(verdict).toBe('not-signed-in');
+  });
+
+  it('says no-owner-settings when the owner file has no password or IP', () => {
+    // GIVEN a tunnel request when nothing is set
+    const request = requestTo(TUNNEL_HOST, { 'x-forwarded-for': '198.51.100.4' });
+
+    // WHEN the verdict is made
+    const verdict = ownerVerdict(request, { password: null, ip: null }, OWNER_TOKEN);
+
+    // THEN it is no-owner-settings
+    expect(verdict).toBe('no-owner-settings');
+  });
+});
+
 describe('checkAccess', () => {
   it('lets requests made on this PC in without a password', () => {
     // GIVEN the updater asking for the status on this PC
