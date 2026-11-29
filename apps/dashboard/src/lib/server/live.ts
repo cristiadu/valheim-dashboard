@@ -242,6 +242,12 @@ const follow = (): Promise<Follower> => (started ??= start());
 /** Returns what the server knows now. The first call starts following the log. */
 export const currentSnapshot = async (): Promise<Snapshot> => (await follow()).state.snapshot;
 
+/** Returns the folder the server saves to and writes its log in, and the players the log has shown. The first call starts following the log. */
+export const currentServer = async (): Promise<{ folder: string; sessionState: ServerState['sessionState'] }> => {
+  const { folder, state } = await follow();
+  return { folder, sessionState: state.sessionState };
+};
+
 /** Returns the snapshot as the live stream last sent it, which a new stream starts from before any change. */
 export const sentSnapshot = async (): Promise<Snapshot> => (await follow()).sentSnapshot;
 

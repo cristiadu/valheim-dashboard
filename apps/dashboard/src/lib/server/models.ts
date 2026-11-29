@@ -245,6 +245,24 @@ export const MAP_TABLE_PIN_PREFIX = 'pin ';
 /** First line of the terrain file, with the number of the westmost and southmost square. */
 export const TERRAIN_HEADER_PATTERN = /^squareMeters (?<squareMeters>\d+) first (?<first>-?\d+)$/;
 
+/**
+ * Name of the game's admin list, in the folder the server saves to (`-savedir`), which is the log's folder here. It has
+ * one platform ID per line, such as `Steam_76561198000000001`, and lines that start with `//` are comments.
+ */
+export const ADMIN_LIST_FILE_NAME = 'adminlist.txt';
+
+/** First line of an admin list the dashboard creates, as the game writes it. */
+export const ADMIN_LIST_HEADER = '// List admin players ID  ONE per line';
+
+/** Start of a comment line in the game's player lists. */
+export const LIST_COMMENT_PREFIX = '//';
+
+/** A Steam account number written without the `Steam_` the game's lists now use: 17 digits. */
+export const LEGACY_STEAM_ID_PATTERN = /^\d{17}$/;
+
+/** Prefix of a Steam ID in the game's lists and in the log. */
+export const STEAM_ID_PREFIX = 'Steam_';
+
 /** Name of the plugin's file next to the log with how many of each item fit in one slot. */
 export const ITEM_STACKS_FILE_NAME = 'item-stacks.txt';
 

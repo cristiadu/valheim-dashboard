@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkAccess, isSameSecret, passwordToken } from '#/lib/server/access';
+import { changeRefusal, checkAccess, isSameSecret, passwordToken } from '#/lib/server/access';
 import { requestTo, TUNNEL_HOST } from '#/lib/test-common';
 
 /** Cookie value for the password `skol`. */
@@ -48,6 +48,69 @@ describe('isSameSecret', () => {
 
     // THEN it does not match
     expect(isRight).toBe(false);
+  });
+});
+
+describe('changeRefusal', () => {
+  /** Header of a JSON request. */
+  const JSON_BODY = { 'content-type': 'application/json' };
+
+  /** The dashboard's address on this PC. */
+  const ORIGIN = 'http://localhost:3000';
+
+  it('lets the page on this PC change the settings', () => {
+    // GIVEN a JSON request made on this PC from the dashboard's own page
+    const request = requestTo('localhost:3000', { ...JSON_BODY, origin: ORIGIN });
+
+    // WHEN it is checked
+    const refusal = changeRefusal(request, ORIGIN);
+
+    // THEN it may
+    expect(refusal).toBeNull();
+  });
+
+  it('refuses a friend who typed the password, since they could make themselves an admin', () => {
+    // GIVEN a JSON request through the tunnel
+    const request = requestTo(TUNNEL_HOST, { ...JSON_BODY, ...FORWARDED });
+
+    // WHEN it is checked
+    const refusal = changeRefusal(request, `https://${TUNNEL_HOST}`);
+
+    // THEN it is refused as forbidden
+    expect(refusal?.status).toBe(403);
+  });
+
+  it('refuses a request that claims to be local but came through the tunnel', () => {
+    // GIVEN a tunnel request whose host says localhost
+    const request = requestTo('localhost:3000', { ...JSON_BODY, ...FORWARDED });
+
+    // WHEN it is checked
+    const refusal = changeRefusal(request, ORIGIN);
+
+    // THEN it is refused as forbidden
+    expect(refusal?.status).toBe(403);
+  });
+
+  it('refuses a page on another site that reaches this PC', () => {
+    // GIVEN a local request sent by a web page from another address
+    const request = requestTo('localhost:3000', { ...JSON_BODY, origin: 'https://example.com' });
+
+    // WHEN it is checked
+    const refusal = changeRefusal(request, ORIGIN);
+
+    // THEN it is refused as forbidden
+    expect(refusal?.status).toBe(403);
+  });
+
+  it('refuses a request that is not JSON', () => {
+    // GIVEN a local request sent as plain text, which any page can send without asking the browser first
+    const request = requestTo('localhost:3000', { 'content-type': 'text/plain' });
+
+    // WHEN it is checked
+    const refusal = changeRefusal(request, ORIGIN);
+
+    // THEN it is refused as an unsupported type
+    expect(refusal?.status).toBe(415);
   });
 });
 

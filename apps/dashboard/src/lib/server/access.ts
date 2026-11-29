@@ -14,14 +14,38 @@ export const passwordToken = (password: string): string =>
 export const isSameSecret = (typed: string, secret: string): boolean =>
   timingSafeEqual(createHash('sha256').update(typed).digest(), createHash('sha256').update(secret).digest());
 
+/** True when [request] was made on this PC: it names a local host and did not come through the tunnel. */
+export const isLocalRequest = (request: Request): boolean => {
+  const hostname = new URL(`http://${request.headers.get('host') ?? ''}`).hostname;
+  return LOCAL_HOSTNAMES.includes(hostname) && !request.headers.has(FORWARDED_HEADER);
+};
+
+/**
+ * Returns why [request] may not change the server's settings, or null when it may. Only a request made on this PC may:
+ * a friend with the password can read the dashboard, but must not be able to make themselves an admin. The request must
+ * also be JSON, which a web page on another site can't send without the browser asking first, and must come from this
+ * dashboard's own address when it names one.
+ */
+export const changeRefusal = (request: Request, origin: string): { status: number; text: string } | null => {
+  if (!isLocalRequest(request)) {
+    return { status: 403, text: 'Admins can only be changed on the server PC.' };
+  }
+  if (!request.headers.get('content-type')?.startsWith('application/json')) {
+    return { status: 415, text: 'Send JSON.' };
+  }
+  const from = request.headers.get('origin');
+  if (from !== null && from !== origin) {
+    return { status: 403, text: 'Admins can only be changed from the dashboard page.' };
+  }
+  return null;
+};
+
 /**
  * Decides whether [request] may see the dashboard. Requests made on this PC, such as the updater's, need no
  * password. Requests through the tunnel need the cookie set by the password page, holding [cookieToken].
  */
 export const checkAccess = (request: Request, password: string | null, cookieToken: string | undefined): AccessDecision => {
-  const hostname = new URL(`http://${request.headers.get('host') ?? ''}`).hostname;
-  const isLocal = LOCAL_HOSTNAMES.includes(hostname) && !request.headers.has(FORWARDED_HEADER);
-  if (isLocal) {
+  if (isLocalRequest(request)) {
     return 'allowed';
   }
   if (password === null) {
