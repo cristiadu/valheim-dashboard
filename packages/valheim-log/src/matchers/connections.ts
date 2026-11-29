@@ -60,7 +60,7 @@ export const CONNECTION_MATCHERS: readonly Matcher[] = [
       type: 'playerCount',
       timeUtc,
       players: Number(groups.players),
-      isJoin: groups.change === 'joined',
+      isJoin: (groups.change as PlayerCountChange) === 'joined',
     }),
   },
   {

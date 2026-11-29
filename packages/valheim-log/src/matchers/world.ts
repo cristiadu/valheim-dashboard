@@ -82,7 +82,7 @@ export const WORLD_MATCHERS: readonly Matcher[] = [
   },
   {
     pattern: GAME_SERVER_PATTERN,
-    toEvent: (groups, timeUtc) => ({ type: 'gameServer', timeUtc, isConnected: groups.state === 'connected' }),
+    toEvent: (groups, timeUtc) => ({ type: 'gameServer', timeUtc, isConnected: (groups.state as GameServerState) === 'connected' }),
   },
   {
     pattern: PLAYFAB_ERROR_PATTERN,
@@ -90,7 +90,7 @@ export const WORLD_MATCHERS: readonly Matcher[] = [
   },
   {
     pattern: GLOBAL_KEY_PATTERN,
-    toEvent: (groups, timeUtc) => ({ type: 'globalKey', timeUtc, key: groups.key!, isSet: groups.change === 'set' }),
+    toEvent: (groups, timeUtc) => ({ type: 'globalKey', timeUtc, key: groups.key!, isSet: (groups.change as GlobalKeyChange) === 'set' }),
   },
   {
     pattern: DAY_STARTED_PATTERN,

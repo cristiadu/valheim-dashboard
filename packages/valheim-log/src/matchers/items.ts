@@ -85,7 +85,7 @@ export const ITEM_MATCHERS: readonly Matcher[] = [
       count: Number(groups.count),
       chest: groups.chest!,
       player: playerOf(groups.player),
-      isStored: groups.change === 'Stored',
+      isStored: (groups.change as ChestChange) === 'Stored',
     }),
   },
   {
@@ -101,7 +101,7 @@ export const ITEM_MATCHERS: readonly Matcher[] = [
     toEvent: (groups, timeUtc) => ({
       type: 'depleted',
       timeUtc,
-      kind: groups.kind === 'Tree cut' ? 'tree' : 'rock',
+      kind: (groups.kind as DepletedKind) === 'Tree cut' ? 'tree' : 'rock',
       thing: groups.thing!,
       player: playerOf(groups.player),
     }),
@@ -136,7 +136,7 @@ export const ITEM_MATCHERS: readonly Matcher[] = [
     toEvent: (groups, timeUtc) => ({
       type: 'foodStarted',
       timeUtc,
-      kind: groups.kind === 'Cooking' ? 'cooking' : 'fermenting',
+      kind: (groups.kind as FoodStartKind) === 'Cooking' ? 'cooking' : 'fermenting',
       item: groups.item!,
       station: groups.station!,
       player: playerOf(groups.player),
@@ -147,7 +147,7 @@ export const ITEM_MATCHERS: readonly Matcher[] = [
     toEvent: (groups, timeUtc) => ({
       type: 'foodDone',
       timeUtc,
-      isBurnt: groups.kind === 'Burnt',
+      isBurnt: (groups.kind as FoodDoneKind) === 'Burnt',
       item: groups.item!,
       station: groups.station!,
       player: playerOf(groups.player),
@@ -157,7 +157,7 @@ export const ITEM_MATCHERS: readonly Matcher[] = [
     pattern: MEAD_PATTERN,
     toEvent: (groups, timeUtc) => {
       const mead = { timeUtc, item: groups.item!, count: Number(groups.count), station: groups.station! };
-      return groups.state === 'ready' ? { type: 'meadReady', ...mead } : { type: 'meadTapped', ...mead, player: playerOf(groups.player) };
+      return (groups.state as MeadState) === 'ready' ? { type: 'meadReady', ...mead } : { type: 'meadTapped', ...mead, player: playerOf(groups.player) };
     },
   },
   {
@@ -219,7 +219,7 @@ export const ITEM_MATCHERS: readonly Matcher[] = [
       timeUtc,
       owner: playerOf(groups.owner),
       player: playerOf(groups.player),
-      isTakenLogged: groups.kind === 'gone',
+      isTakenLogged: (groups.kind as TombstoneEnd) === 'gone',
     }),
   },
   {

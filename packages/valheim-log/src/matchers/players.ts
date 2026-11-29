@@ -1,4 +1,4 @@
-import { optionalNumber, playerOf } from '#/fields';
+import { type OnOff, optionalNumber, playerOf } from '#/fields';
 import type { ChatKind, Matcher, MoveKind } from '#/models';
 import {
   AREA_ENTERED_PATTERN,
@@ -162,7 +162,7 @@ export const PLAYER_MATCHERS: readonly Matcher[] = [
   },
   {
     pattern: PVP_PATTERN,
-    toEvent: (groups, timeUtc) => ({ type: 'pvpChanged', timeUtc, character: groups.character!, isOn: groups.state === 'on' }),
+    toEvent: (groups, timeUtc) => ({ type: 'pvpChanged', timeUtc, character: groups.character!, isOn: (groups.state as OnOff) === 'on' }),
   },
   {
     pattern: BED_CLAIMED_PATTERN,

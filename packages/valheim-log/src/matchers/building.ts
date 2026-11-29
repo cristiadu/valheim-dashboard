@@ -1,4 +1,4 @@
-import { heldItemsOf, playerOf } from '#/fields';
+import { type OnOff, heldItemsOf, playerOf } from '#/fields';
 import type { Matcher } from '#/models';
 import {
   CHEST_CONTENTS_PATTERN,
@@ -38,7 +38,7 @@ export const BUILDING_MATCHERS: readonly Matcher[] = [
       timeUtc,
       ward: groups.ward!,
       builder: playerOf(groups.builder),
-      isOn: groups.state === 'on',
+      isOn: (groups.state as OnOff) === 'on',
     }),
   },
   {
@@ -49,7 +49,7 @@ export const BUILDING_MATCHERS: readonly Matcher[] = [
       player: groups.player!,
       ward: groups.ward!,
       builder: playerOf(groups.builder),
-      isGiven: groups.change === 'given',
+      isGiven: (groups.change as WardAccessChange) === 'given',
     }),
   },
   {
