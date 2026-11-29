@@ -11,9 +11,6 @@ namespace ValheimDashboard.EventLog
     /// </summary>
     internal static class WorkTracker
     {
-        /// <summary>Hash of the call a player sends to hit a tree, a rock or another object.</summary>
-        private static readonly int DamageHash = "RPC_Damage".GetStableHashCode();
-
         /// <summary>Hash of the call a player sends to put an item into a smelter, kiln or similar station.</summary>
         private static readonly int AddOreHash = "RPC_AddOre".GetStableHashCode();
 
@@ -64,7 +61,7 @@ namespace ValheimDashboard.EventLog
         /// </summary>
         public static void Read(ZRoutedRpc.RoutedRPCData data)
         {
-            if (data.m_methodHash == DamageHash || data.m_methodHash == AddOreHash || data.m_methodHash == AddItemHash || data.m_methodHash == TapHash
+            if (data.m_methodHash == RpcHash.Damage || data.m_methodHash == AddOreHash || data.m_methodHash == AddItemHash || data.m_methodHash == TapHash
                 || data.m_methodHash == SetTagHash || data.m_methodHash == AddSaddleHash || data.m_methodHash == AddAmmoHash
                 || UpkeepHashes.Contains(data.m_methodHash))
             {
@@ -113,7 +110,7 @@ namespace ValheimDashboard.EventLog
             if (Fuels.TryGetValue(station.m_uid, out float before) && fuel > before)
             {
                 int added = Mathf.Max(1, Mathf.RoundToInt(fuel - before));
-                GameEventLog.Write($"Smelting: {fuelItem.gameObject.name} x{added} in {Names.PrefabName(station)} by {Doer(station)}");
+                GameEventLog.Write($"{EventName.Smelting}: {fuelItem.gameObject.name} x{added} in {Names.PrefabName(station)} by {Doer(station)}");
             }
             Fuels[station.m_uid] = fuel;
         }
@@ -174,7 +171,7 @@ namespace ValheimDashboard.EventLog
         {
             foreach (KeyValuePair<string, int> item in AddedTo(before, now))
             {
-                GameEventLog.Write($"Smelting: {item.Key} x{item.Value} in {Names.PrefabName(station)} by {Doer(station)}");
+                GameEventLog.Write($"{EventName.Smelting}: {item.Key} x{item.Value} in {Names.PrefabName(station)} by {Doer(station)}");
             }
         }
 

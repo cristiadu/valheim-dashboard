@@ -9,45 +9,52 @@ namespace ValheimDashboard.EventLog.Tests
         [Fact]
         public void IsPrefix_IsTrueWhenTheOldQueueLeadsTheNewOne()
         {
-            Assert.True(WorkTracker.IsPrefix(new List<string> { "CopperOre", "TinOre" }, 0, new List<string> { "CopperOre", "TinOre", "Coal" }));
+            Assert.True(WorkTracker.IsPrefix(
+                new List<string> { Sample.CopperOre, Sample.TinOre },
+                0,
+                new List<string> { Sample.CopperOre, Sample.TinOre, Sample.Coal }));
         }
 
         [Fact]
         public void IsPrefix_IsFalseWhenTheOldQueueIsLongerOrDiffers()
         {
-            Assert.False(WorkTracker.IsPrefix(new List<string> { "CopperOre", "TinOre" }, 0, new List<string> { "CopperOre" }));
-            Assert.False(WorkTracker.IsPrefix(new List<string> { "CopperOre", "TinOre" }, 0, new List<string> { "CopperOre", "Coal" }));
+            Assert.False(WorkTracker.IsPrefix(
+                new List<string> { Sample.CopperOre, Sample.TinOre }, 0, new List<string> { Sample.CopperOre }));
+            Assert.False(WorkTracker.IsPrefix(
+                new List<string> { Sample.CopperOre, Sample.TinOre }, 0, new List<string> { Sample.CopperOre, Sample.Coal }));
         }
 
         [Fact]
         public void AddedTo_CountsOnlyWhatWasQueuedAfterTheStationProcessedItsFront()
         {
-            List<string> before = new List<string> { "CopperOre", "CopperOre" };
-            List<string> now = new List<string> { "CopperOre", "TinOre", "TinOre" };
+            List<string> before = new List<string> { Sample.CopperOre, Sample.CopperOre };
+            List<string> now = new List<string> { Sample.CopperOre, Sample.TinOre, Sample.TinOre };
 
-            Assert.Equal(new Dictionary<string, int> { ["TinOre"] = 2 }, WorkTracker.AddedTo(before, now));
+            Assert.Equal(new Dictionary<string, int> { [Sample.TinOre] = 2 }, WorkTracker.AddedTo(before, now));
         }
 
         [Fact]
         public void AddedTo_CountsTheWholeQueueWhenTheStationEmptiedItself()
         {
             Assert.Equal(
-                new Dictionary<string, int> { ["TinOre"] = 1 },
-                WorkTracker.AddedTo(new List<string> { "CopperOre" }, new List<string> { "TinOre" }));
+                new Dictionary<string, int> { [Sample.TinOre] = 1 },
+                WorkTracker.AddedTo(new List<string> { Sample.CopperOre }, new List<string> { Sample.TinOre }));
         }
 
         [Fact]
         public void AddedTo_CountsNothingWhenNothingWasAdded()
         {
-            Assert.Empty(WorkTracker.AddedTo(new List<string> { "CopperOre", "TinOre" }, new List<string> { "CopperOre", "TinOre" }));
+            List<string> queue = new List<string> { Sample.CopperOre, Sample.TinOre };
+
+            Assert.Empty(WorkTracker.AddedTo(queue, new List<string>(queue)));
         }
 
         [Fact]
         public void AddedTo_CountsItemsAddedToAQueueThatStartedEmpty()
         {
             Assert.Equal(
-                new Dictionary<string, int> { ["Coal"] = 2, ["CopperOre"] = 1 },
-                WorkTracker.AddedTo(new List<string>(), new List<string> { "Coal", "CopperOre", "Coal" }));
+                new Dictionary<string, int> { [Sample.Coal] = 2, [Sample.CopperOre] = 1 },
+                WorkTracker.AddedTo(new List<string>(), new List<string> { Sample.Coal, Sample.CopperOre, Sample.Coal }));
         }
     }
 }

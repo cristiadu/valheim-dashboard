@@ -11,12 +11,6 @@ namespace ValheimDashboard.EventLog
     /// </summary>
     internal static class MoveTracker
     {
-        /// <summary>Hash of the call that plays an animation, such as a swing, on every player's game.</summary>
-        private static readonly int SetTriggerHash = "SetTrigger".GetStableHashCode();
-
-        /// <summary>Hash of the call that damages a creature another player's game runs.</summary>
-        private static readonly int DamageHash = "RPC_Damage".GetStableHashCode();
-
         /// <summary>Hash of the call that shows a damage number on every player's game.</summary>
         private static readonly int DamageTextHash = "RPC_DamageText".GetStableHashCode();
 
@@ -88,12 +82,12 @@ namespace ValheimDashboard.EventLog
                 ReadDamageText(data);
                 return;
             }
-            ZDO target = data.m_methodHash == SetTriggerHash || data.m_methodHash == DamageHash ? ZDOMan.instance.GetZDO(data.m_targetZDO) : null;
+            ZDO target = data.m_methodHash == RpcHash.SetTrigger || data.m_methodHash == RpcHash.Damage ? ZDOMan.instance.GetZDO(data.m_targetZDO) : null;
             if (target == null)
             {
                 return;
             }
-            if (data.m_methodHash == DamageHash)
+            if (data.m_methodHash == RpcHash.Damage)
             {
                 ReadDamage(data, target);
                 return;

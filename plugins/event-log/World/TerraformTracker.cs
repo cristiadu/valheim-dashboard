@@ -14,9 +14,6 @@ namespace ValheimDashboard.EventLog
     /// </summary>
     internal static class TerraformTracker
     {
-        /// <summary>Hash of the call that plays an animation on every player's game.</summary>
-        private static readonly int SetTriggerHash = "SetTrigger".GetStableHashCode();
-
         /// <summary>Hash of the call a player sends to change ground another player's game runs.</summary>
         private static readonly int ApplyOperationHash = "ApplyOperation".GetStableHashCode();
 
@@ -54,7 +51,7 @@ namespace ValheimDashboard.EventLog
         /// <summary>Notes a swing of a shaping tool, or the shape a player asked another game to make, when [data] is such a call.</summary>
         public static void Read(ZRoutedRpc.RoutedRPCData data)
         {
-            if (data.m_methodHash != SetTriggerHash && data.m_methodHash != ApplyOperationHash || ObjectDB.instance == null)
+            if (data.m_methodHash != RpcHash.SetTrigger && data.m_methodHash != ApplyOperationHash || ObjectDB.instance == null)
             {
                 return;
             }

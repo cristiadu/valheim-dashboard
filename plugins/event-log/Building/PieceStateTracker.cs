@@ -33,7 +33,7 @@ namespace ValheimDashboard.EventLog
             else if (Names.HasInParts<PrivateArea>(zdo))
             {
                 SeeWardAccess(zdo);
-                state = zdo.GetBool(ZDOVars.s_enabled) ? "on" : "off";
+                state = LineWords.OnOff(zdo.GetBool(ZDOVars.s_enabled));
                 line = $"Ward turned {state}: {Names.PrefabName(zdo)} by {Names.Builder(zdo)}";
             }
             else

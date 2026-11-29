@@ -147,7 +147,7 @@ namespace ValheimDashboard.EventLog
                 bool isBurnt = station.m_overCookedItem != null && station.m_overCookedItem.gameObject.name == item;
                 if (raw != null && !isCooked && !isBurnt)
                 {
-                    GameEventLog.Write($"Cooked: {raw.m_to.gameObject.name} {on} {fillersBefore[slot]}");
+                    GameEventLog.Write($"{EventName.Cooked}: {raw.m_to.gameObject.name} {on} {fillersBefore[slot]}");
                 }
                 CookingStation.ItemConversion burnt = station.m_conversion.Find(
                     conversion => conversion.m_from.gameObject.name == was || conversion.m_to.gameObject.name == was);
@@ -157,7 +157,7 @@ namespace ValheimDashboard.EventLog
                 }
                 else if (station.m_conversion.Exists(conversion => conversion.m_to.gameObject.name == item))
                 {
-                    GameEventLog.Write($"Cooked: {item} {on} {fillers[slot]}");
+                    GameEventLog.Write($"{EventName.Cooked}: {item} {on} {fillers[slot]}");
                 }
                 else if (isBurnt && burnt != null)
                 {

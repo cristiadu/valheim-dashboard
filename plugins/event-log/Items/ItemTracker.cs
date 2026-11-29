@@ -169,7 +169,7 @@ namespace ValheimDashboard.EventLog
             {
                 return;
             }
-            string pickedUp = LoadItem(item).m_pickedUp ? "Picked up again" : "Picked up";
+            string pickedUp = PickupName(LoadItem(item).m_pickedUp);
             GameEventLog.Write($"{pickedUp}: {Names.PrefabName(item)} x{before - stack} by {peer.m_playerName} (item {item.m_uid}+{stack})");
         }
 
@@ -283,7 +283,7 @@ namespace ValheimDashboard.EventLog
                 before.TryGetValue(item.Key, out int oldCount);
                 if (item.Value > oldCount)
                 {
-                    GameEventLog.Write($"Stored: {item.Key} x{item.Value - oldCount} in {chestName} by {player}");
+                    GameEventLog.Write($"{EventName.Stored}: {item.Key} x{item.Value - oldCount} in {chestName} by {player}");
                 }
             }
             foreach (KeyValuePair<string, int> item in before)
@@ -291,7 +291,7 @@ namespace ValheimDashboard.EventLog
                 now.TryGetValue(item.Key, out int newCount);
                 if (item.Value > newCount)
                 {
-                    GameEventLog.Write($"Taken: {item.Key} x{item.Value - newCount} from {chestName} by {player}");
+                    GameEventLog.Write($"{EventName.Taken}: {item.Key} x{item.Value - newCount} from {chestName} by {player}");
                 }
             }
         }
@@ -319,7 +319,7 @@ namespace ValheimDashboard.EventLog
                 now.TryGetValue(item.Key, out int newCount);
                 if (item.Value > newCount)
                 {
-                    GameEventLog.Write($"Obliterated: {item.Key} x{item.Value - newCount} in {chestName} by {player}");
+                    GameEventLog.Write($"{EventName.Obliterated}: {item.Key} x{item.Value - newCount} in {chestName} by {player}");
                 }
             }
         }
@@ -351,7 +351,13 @@ namespace ValheimDashboard.EventLog
             {
                 items.Add($"{item.Key} x{item.Value}");
             }
-            return items.Count == 0 ? "nothing" : string.Join(", ", items);
+            return items.Count == 0 ? LineWords.Nothing : string.Join(", ", items);
+        }
+
+        /// <summary>Returns the event name for an item pickup, depending on whether a player carried the item before.</summary>
+        private static string PickupName(bool wasCarried)
+        {
+            return wasCarried ? EventName.PickedUpAgain : EventName.PickedUp;
         }
 
         /// <summary>Returns true when the chest, cart or ship [uid] has had its contents logged.</summary>
@@ -419,7 +425,7 @@ namespace ValheimDashboard.EventLog
             {
                 return;
             }
-            string pickedUp = itemData.m_pickedUp ? "Picked up again" : "Picked up";
+            string pickedUp = PickupName(itemData.m_pickedUp);
             string line = $"{pickedUp}: {Names.PrefabName(item)} x{itemData.m_stack} by {peer.m_playerName} (item {item.m_uid})";
             Dictionary<ZDOID, int> piles = MergePilesOf(item, itemData);
             if (piles.Count == 0)

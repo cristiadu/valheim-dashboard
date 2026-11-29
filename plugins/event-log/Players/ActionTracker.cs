@@ -17,9 +17,6 @@ namespace ValheimDashboard.EventLog
         /// <summary>Key of the character data that holds the crafting animation, 0 when not at a station.</summary>
         private static readonly int CraftingKey = 438569 + ZSyncAnimation.GetHash("crafting");
 
-        /// <summary>Hash of the call that plays an animation on every player's game.</summary>
-        private static readonly int SetTriggerHash = "SetTrigger".GetStableHashCode();
-
         /// <summary>Hash of the call a player sends to the game that runs a feast to eat a portion of it.</summary>
         private static readonly int TryEatHash = "RPC_TryEat".GetStableHashCode();
 
@@ -98,7 +95,7 @@ namespace ValheimDashboard.EventLog
                 GameEventLog.Write($"Location revealed: {parameters.ReadString()} by {Names.Peer(data.m_senderPeerID)}");
                 return;
             }
-            ZDO player = data.m_methodHash == SetTriggerHash ? ZDOMan.instance.GetZDO(data.m_targetZDO) : null;
+            ZDO player = data.m_methodHash == RpcHash.SetTrigger ? ZDOMan.instance.GetZDO(data.m_targetZDO) : null;
             if (player == null || !Names.Has<Player>(player))
             {
                 return;
@@ -252,11 +249,11 @@ namespace ValheimDashboard.EventLog
                 ZDO player = ZDOMan.instance.GetZDO(character);
                 if (player == null)
                 {
-                    GameEventLog.Write($"Ate something: {Names.UnknownPlayer}");
+                    GameEventLog.Write($"{EventName.AteSomething}: {Names.UnknownPlayer}");
                     continue;
                 }
                 int gain = Mathf.Max(0, Mathf.RoundToInt(player.GetFloat(ZDOVars.s_maxHealth) - maxHealthBefore));
-                GameEventLog.Write($"Ate something: {player.GetString(ZDOVars.s_playerName, Names.UnknownPlayer)} (max health +{gain})");
+                GameEventLog.Write($"{EventName.AteSomething}: {player.GetString(ZDOVars.s_playerName, Names.UnknownPlayer)} (max health +{gain})");
             }
             LateEats.Clear();
         }

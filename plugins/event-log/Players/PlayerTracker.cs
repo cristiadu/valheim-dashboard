@@ -37,9 +37,6 @@ namespace ValheimDashboard.EventLog
         /// <summary>Weapons and shields put away on the back, which leave the hands empty but stay worn.</summary>
         private static readonly int[] BackSlots = { ZDOVars.s_rightBackItem, ZDOVars.s_leftBackItem };
 
-        /// <summary>Text logged for a character who wears and holds nothing.</summary>
-        private const string WearsNothing = "nothing";
-
         /// <summary>What was last seen of each player character, by object ID.</summary>
         private static readonly Dictionary<ZDOID, PlayerState> States = new Dictionary<ZDOID, PlayerState>();
 
@@ -123,7 +120,7 @@ namespace ValheimDashboard.EventLog
             }
             if (now.IsPvp != before.IsPvp)
             {
-                GameEventLog.Write($"PvP turned {(now.IsPvp ? "on" : "off")}: {name}");
+                GameEventLog.Write($"PvP turned {LineWords.OnOff(now.IsPvp)}: {name}");
             }
             if (now.IsInBed && !before.IsInBed)
             {
@@ -251,7 +248,7 @@ namespace ValheimDashboard.EventLog
                     pieces.Add(Names.Item(item));
                 }
             }
-            string wearing = pieces.Count == 0 ? WearsNothing : string.Join(", ", pieces);
+            string wearing = pieces.Count == 0 ? LineWords.Nothing : string.Join(", ", pieces);
             if (!LoggedWearing.TryGetValue(name, out string before) || before != wearing)
             {
                 LoggedWearing[name] = wearing;
