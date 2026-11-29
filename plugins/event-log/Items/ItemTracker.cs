@@ -276,7 +276,7 @@ namespace ValheimDashboard.EventLog
         }
 
         /// <summary>Logs each item [player] put into or took out of chest [chestName], from [before] to [now].</summary>
-        private static void LogChanges(string chestName, string player, Dictionary<string, int> before, Dictionary<string, int> now)
+        internal static void LogChanges(string chestName, string player, Dictionary<string, int> before, Dictionary<string, int> now)
         {
             foreach (KeyValuePair<string, int> item in now)
             {
@@ -312,7 +312,7 @@ namespace ValheimDashboard.EventLog
         /// Logs each item that left obliterator [chestName] after [player] pulled its lever, from [before] to [now].
         /// What it makes from them, such as coal, is left out, since nobody put it there.
         /// </summary>
-        private static void LogObliterated(string chestName, string player, Dictionary<string, int> before, Dictionary<string, int> now)
+        internal static void LogObliterated(string chestName, string player, Dictionary<string, int> before, Dictionary<string, int> now)
         {
             foreach (KeyValuePair<string, int> item in before)
             {
@@ -344,7 +344,7 @@ namespace ValheimDashboard.EventLog
         }
 
         /// <summary>Returns [counts] as a line, for example <c>Wood x20, Stone x3</c>, or <c>nothing</c>.</summary>
-        private static string ItemList(Dictionary<string, int> counts)
+        internal static string ItemList(Dictionary<string, int> counts)
         {
             List<string> items = new List<string>();
             foreach (KeyValuePair<string, int> item in counts)

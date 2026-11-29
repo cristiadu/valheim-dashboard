@@ -158,7 +158,7 @@ namespace ValheimDashboard.EventLog
         }
 
         /// <summary>Returns the shape of [shapes] whose size is closest to [radius].</summary>
-        private static string ClosestRadius(List<(string Piece, float Radius, byte[] Settings)> shapes, float radius)
+        internal static string ClosestRadius(List<(string Piece, float Radius, byte[] Settings)> shapes, float radius)
         {
             (string Piece, float Radius, byte[] Settings) closest = shapes[0];
             foreach ((string Piece, float Radius, byte[] Settings) shape in shapes)
