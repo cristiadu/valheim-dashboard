@@ -17,7 +17,7 @@ namespace ValheimDashboard.EventLog
         public const string PluginName = "Valheim Dashboard Event Log";
 
         /// <summary>Plugin version.</summary>
-        public const string PluginVersion = "2.34.0";
+        public const string PluginVersion = "3.0.0";
 
         /// <summary>
         /// Keeps clicks from freezing the console, sends BepInEx messages to the server's log and applies the
@@ -32,6 +32,7 @@ namespace ValheimDashboard.EventLog
             harmony.PatchAll(typeof(RoutedRpcTracker));
             harmony.PatchAll(typeof(WorldEventTracker));
             harmony.PatchAll(typeof(ActionTracker));
+            harmony.PatchAll(typeof(NetworkSenders));
             LogArchive.Start();
             Logger.LogInfo($"{PluginName} {PluginVersion} loaded");
         }

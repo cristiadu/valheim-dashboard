@@ -4,6 +4,7 @@ import type { Player, PlayerStat } from '#/lib/models/players';
 import type { Snapshot } from '#/lib/models/snapshot';
 import { DAY_MS } from '#/lib/models/time';
 import { seenBosses } from '#/lib/bosses';
+import { exploredSquares } from '#/lib/map';
 import { landLabel, sessionEndMs } from '#/lib/players';
 import { mergedSource, serverSource, sourceKey } from '#/lib/sources';
 import { activityTotal } from '#/lib/story';
@@ -20,7 +21,7 @@ export const worldFacts = (snapshot: Snapshot, players: Player[]): WorldFact[] =
     snapshot.visitedAreas[character].flatMap((area) => snapshot.sources[sourceKey('area', character, area)] ?? []),
   );
   const areas = new Set(characters.flatMap((character) => snapshot.visitedAreas[character]));
-  const squares = new Set(Object.values(snapshot.explored).flat());
+  const squares = exploredSquares(snapshot);
   return [
     { label: 'In-game day', value: snapshot.day === null ? '–' : String(snapshot.day), source: serverSource(snapshot, 'day') },
     {

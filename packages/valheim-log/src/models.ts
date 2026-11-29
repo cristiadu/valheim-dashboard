@@ -68,7 +68,7 @@ export type LogEvent = { timeUtc: string } & (
   | { type: 'itemDropped'; item: string; count: number; player: string | null; itemId: string }
   | { type: 'chestChanged'; item: string; count: number; chest: string; player: string | null; isStored: boolean }
   | { type: 'harvested'; plant: string; player: string | null }
-  | { type: 'tombstoneEmptied'; owner: string | null; player: string | null }
+  | { type: 'tombstoneEmptied'; owner: string | null; player: string | null; isTakenLogged: boolean }
   | { type: 'position'; character: string; x: number; z: number }
   | { type: 'planted'; plant: string; player: string | null }
   | { type: 'ate'; character: string; item: string | null; maxHealthGain: number | null }
@@ -87,7 +87,12 @@ export type LogEvent = { timeUtc: string } & (
   | { type: 'powerUsed'; character: string }
   | { type: 'locationRevealed'; location: string; player: string | null }
   | { type: 'riding'; player: string | null; creature: string }
-  | { type: 'saddled'; creature: string; player: string | null }
+  | { type: 'saddled'; creature: string; saddle: string | null; player: string | null }
+  | { type: 'loaded'; item: string; count: number; station: string; player: string | null }
+  | { type: 'offered'; item: string; count: number; altar: string; player: string | null }
+  | { type: 'feasted'; character: string; feast: string }
+  | { type: 'terrainShaped'; piece: string; count: number; player: string | null }
+  | { type: 'baitUsed'; item: string; player: string | null }
   | { type: 'tameFollowing'; creature: string; player: string }
   | { type: 'cartPulled'; player: string | null; cart: string }
   | { type: 'obliterated'; item: string; count: number; player: string | null }

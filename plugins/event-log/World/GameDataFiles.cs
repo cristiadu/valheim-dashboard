@@ -41,7 +41,8 @@ namespace ValheimDashboard.EventLog
         /// <c>ArrowWood 1 20 Wood x8</c>, or <c>SwordBronze 2 1 Bronze x4, LeatherScraps x1</c> for an upgrade.
         /// The foods file has one line per item a player can eat or drink with the health it gives, for example
         /// <c>CookedMeat 30</c>, or <c>MeadHealthMinor 0</c> for a mead, which gives none. The fire
-        /// fuels file has one line per fire with the item it burns, for example <c>piece_groundtorch_wood Resin</c>.
+        /// fuels file has one line per fire, or shield generator, with the item it burns, for example
+        /// <c>piece_groundtorch_wood Resin</c>. A shield generator burns the first of its fuels its user carries.
         /// The game names file has one
         /// line per item, piece, creature and raid with the name the game shows, for example <c>AtgeirIron Iron atgeir</c>
         /// or <c>army_theelder The ground is shaking</c>.
@@ -77,9 +78,11 @@ namespace ValheimDashboard.EventLog
             foreach (GameObject prefab in ZNetScene.instance.m_prefabs)
             {
                 Fireplace fire = prefab == null ? null : prefab.GetComponent<Fireplace>();
-                if (fire != null && fire.m_fuelItem != null)
+                ShieldGenerator shield = prefab == null ? null : prefab.GetComponent<ShieldGenerator>();
+                ItemDrop fuel = fire != null ? fire.m_fuelItem : shield != null && shield.m_fuelItems.Count > 0 ? shield.m_fuelItems[0] : null;
+                if (fuel != null)
                 {
-                    fuels.Append($"{prefab.name} {fire.m_fuelItem.name}\n");
+                    fuels.Append($"{prefab.name} {fuel.name}\n");
                 }
                 Character creature = prefab == null ? null : prefab.GetComponent<Character>();
                 if (creature != null && !(creature is Player))

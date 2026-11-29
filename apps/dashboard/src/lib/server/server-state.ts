@@ -8,7 +8,7 @@ import { type Snapshot, STORY_EVENT_TYPES, type StoryEvent } from '#/lib/models/
 import { BOSS_NAMES, BOSS_ORDER, DEFEATED_KEY_PREFIX, DUNGEON_AREA, PLACE_NAMES } from '#/lib/models/world';
 import { characterOfSteamName } from '#/lib/players';
 import { addActivityOf } from '#/lib/server/activities';
-import { updateBags } from '#/lib/server/bags';
+import { isDropNotCraft, updateBags } from '#/lib/server/bags';
 import { pushCapped } from '#/lib/server/lists';
 import { keepServerLine, keepSourceLines } from '#/lib/server/log-sources';
 import { MAX_BACKUPS, MAX_CHAT, MAX_EVENTS, MAX_RUNS, MAX_SAVES, type ServerState } from '#/lib/server/models';
@@ -96,6 +96,7 @@ export const createServerState = (serverUtcOffsetMinutes: number): ServerState =
     lastMeals: {},
     sureItems: {},
     unseenCrafts: {},
+    lastDrops: {},
     snapshot: {
       serverUtcOffsetMinutes,
       world: null,
@@ -126,6 +127,7 @@ export const createServerState = (serverUtcOffsetMinutes: number): ServerState =
       defeatedBosses: [],
       sources: {},
       explored: {},
+      tableExplored: [],
       positions: {},
       chests: {},
       deathItems: {},
@@ -206,8 +208,10 @@ export const readLogLine = (state: ServerState, line: string): void => {
   if (isStoryNews(event, addFirstSeen(snapshot, event))) {
     pushCapped(snapshot.events, { ...event, line } as StoryEvent, MAX_EVENTS);
   }
-  addActivityOf(state, event, line);
-  updateBags(state, event);
+  if (!isDropNotCraft(state, event)) {
+    addActivityOf(state, event, line);
+    updateBags(state, event);
+  }
   for (const item of itemsSeenIn(event)) {
     if (!snapshot.seenItems.includes(item)) {
       snapshot.seenItems.push(item);
