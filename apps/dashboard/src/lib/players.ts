@@ -60,6 +60,12 @@ const pluginStatsOf = (
   };
 };
 
+/**
+ * Returns the page anchor of the card of the player with [key] on the Vikings tab, for example
+ * `viking-Steam_76561198000000001`. A link to `/vikings#` and this opens that player's profile.
+ */
+export const profileAnchor = (key: string): string => `viking-${key.replace(/[^\w-]/g, '-')}`;
+
 /** Groups the sessions into players, in the order they were first seen. One Steam ID is one player. */
 export const playersOf = (snapshot: Snapshot, nowMs: number): Player[] => {
   const groups = new Map<string, PlayerSession[]>();

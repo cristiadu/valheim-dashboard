@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { admins, canBeAdmin, changeAdmin, isAdmin } from '#/lib/admins.svelte';
   import ChestContents from '#/lib/components/ChestContents';
   import GearSheet from '#/lib/components/GearSheet';
   import LogLines from '#/lib/components/LogLines';
@@ -9,8 +11,8 @@
   import type { Player } from '#/lib/models/players';
   import type { Snapshot } from '#/lib/models/snapshot';
   import { STORY_STYLES } from '#/lib/models/story';
-  import { playerPill } from '#/lib/pills';
-  import { playerStats } from '#/lib/players';
+  import { adminPill, playerPill } from '#/lib/pills';
+  import { playerStats, profileAnchor } from '#/lib/players';
   import { playerSource } from '#/lib/sources';
   import { areaLabel, thingName } from '#/lib/text';
   import { clockTime } from '#/lib/time';
@@ -20,19 +22,32 @@
 
   /** Numbers on the card, each with the log lines behind it. */
   const stats = $derived(playerStats(snapshot, player));
+
+  /** Where a link to this profile points, which the Server tab's admin list uses. */
+  const anchor = $derived(profileAnchor(player.key));
 </script>
 
-<article class="panel card">
+<article id={anchor} class="panel card" class:linked={page.url.hash === `#${anchor}`}>
   <div class="parts">
     <div class="about">
       <div class="name">
         <h3><span class="diamond" aria-hidden="true" style:background={player.color}></span>{player.character}</h3>
-        <Pill pill={playerPill(player.isOnline)} />
+        <span class="pills">
+          {#if isAdmin(player.key)}<Pill pill={adminPill()} />{/if}
+          <Pill pill={playerPill(player.isOnline)} />
+        </span>
       </div>
       <p class="muted">
         {#if player.steamName}Steam: {player.steamName} ·{/if}
         {player.isOnline ? `Since ${clockTime(player.sinceUtc!, timeZone)}` : `Last seen ${clockTime(player.lastSeenUtc!, timeZone)}`}
       </p>
+      {#if admins.view?.canEdit}
+        {#if isAdmin(player.key)}
+          <button class="tap action" type="button" disabled={admins.isBusy} onclick={() => changeAdmin('DELETE', player.key)}>Remove admin</button>
+        {:else if canBeAdmin(player.key)}
+          <button class="tap action add" type="button" disabled={admins.isBusy} onclick={() => changeAdmin('POST', player.key)}>Make admin</button>
+        {/if}
+      {/if}
       {#if snapshot.vitals[player.character]}
         <VitalsBar vitals={snapshot.vitals[player.character]!} isOnline={player.isOnline} />
       {/if}
@@ -76,6 +91,37 @@
   /* One wide card per player, sized by the page so its parts can sit side by side */
   .card {
     container-type: inline-size;
+    /* A link to a profile scrolls to its card with room above it */
+    scroll-margin-top: 16px;
+  }
+
+  /* The card a link led to, marked with the accent so it is easy to find */
+  .card.linked {
+    border-color: var(--ember);
+  }
+
+  /* Admin and online pills side by side */
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* Admin action under the player's details, as wide as its text */
+  .action {
+    align-self: flex-start;
+  }
+
+  /* Make admin is the main action, so it uses the accent */
+  .add {
+    border-color: var(--ember);
+    color: var(--ember);
+  }
+
+  /* A button that can't be used now */
+  .action:disabled {
+    opacity: 0.5;
+    cursor: default;
   }
 
   /* About, gear and bag stacked on a narrow card */

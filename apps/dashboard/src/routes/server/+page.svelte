@@ -85,7 +85,7 @@
 
     <SaveHistory {snapshot} {timeZone} {nowMs} />
 
-    <Admins />
+    <Admins {snapshot} {nowMs} />
 
     <section class="panel" aria-labelledby="warnings-title">
       <h2 id="warnings-title" class="panel-title">WARNINGS</h2>
