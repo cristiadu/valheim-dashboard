@@ -41,7 +41,14 @@ jobs:
           sudo apt-get install -y lib32gcc-s1
           mkdir -p steamcmd
           curl -sSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C steamcmd
-          ./steamcmd/steamcmd.sh +force_install_dir "$VALHEIM_SERVER_DIR" +login anonymous +app_update 896660 validate +quit
+          # steamcmd sometimes fails with "Missing configuration" right after it updates itself, so it gets three tries.
+          for attempt in 1 2 3; do
+            ./steamcmd/steamcmd.sh +force_install_dir "$VALHEIM_SERVER_DIR" +login anonymous +app_update 896660 validate +quit && break
+            if [ "$attempt" = 3 ]; then
+              exit 1
+            fi
+            sleep 10
+          done
       # The plugin also compiles against BepInEx, shipped in the BepInExPack_Valheim mod pack.
       - name: Install BepInEx
         run: |
