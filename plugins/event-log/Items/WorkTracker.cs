@@ -4,9 +4,10 @@ using UnityEngine;
 namespace ValheimDashboard.EventLog
 {
     /// <summary>
-    /// Logs trees cut down, rocks mined out, and ore, wood or fuel put into smelters, kilns and other stations that
-    /// turn one item into another. A player hitting or filling an object another player's game owns asks that game
-    /// through the server, so the server sees who asked. Otherwise the player is the one whose game owns it.
+    /// Logs trees cut down, rocks mined out, ore, wood or fuel put into smelters, kilns and other stations that turn
+    /// one item into another, and ammo loaded into turrets such as the ballista. A player hitting or filling an object
+    /// another player's game owns asks that game through the server, so the server sees who asked. Otherwise the player
+    /// is the one whose game owns it.
     /// </summary>
     internal static class WorkTracker
     {
@@ -21,6 +22,9 @@ namespace ValheimDashboard.EventLog
 
         /// <summary>Hash of the call a player sends to tap a fermenter.</summary>
         private static readonly int TapHash = "RPC_Tap".GetStableHashCode();
+
+        /// <summary>Hash of the call a player sends to load one ammo into a turret.</summary>
+        private static readonly int AddAmmoHash = "RPC_AddAmmo".GetStableHashCode();
 
         /// <summary>Hash of the call a player sends to write a name on a portal.</summary>
         private static readonly int SetTagHash = "RPC_SetTag".GetStableHashCode();
@@ -48,25 +52,34 @@ namespace ValheimDashboard.EventLog
         /// <summary>Items queued in each station at the last scan, by object ID.</summary>
         private static readonly Dictionary<ZDOID, List<string>> Queues = new Dictionary<ZDOID, List<string>>();
 
+        /// <summary>Ammo in each turret at the last scan, by object ID.</summary>
+        private static readonly Dictionary<ZDOID, int> Ammo = new Dictionary<ZDOID, int>();
+
         /// <summary>Fuel in each station that burns one, such as coal in a smelter, at the last scan, by object ID.</summary>
         private static readonly Dictionary<ZDOID, float> Fuels = new Dictionary<ZDOID, float>();
 
         /// <summary>
         /// Remembers who asked when [data] is a hit, an item put into a station or a fermenter, a fermenter tap, a portal name, a
-        /// saddle, fuel, a repair or a map shared.
+        /// saddle, ammo, fuel, a repair or a map shared.
         /// </summary>
         public static void Read(ZRoutedRpc.RoutedRPCData data)
         {
             if (data.m_methodHash == DamageHash || data.m_methodHash == AddOreHash || data.m_methodHash == AddItemHash || data.m_methodHash == TapHash
-                || data.m_methodHash == SetTagHash || data.m_methodHash == AddSaddleHash || UpkeepHashes.Contains(data.m_methodHash))
+                || data.m_methodHash == SetTagHash || data.m_methodHash == AddSaddleHash || data.m_methodHash == AddAmmoHash
+                || UpkeepHashes.Contains(data.m_methodHash))
             {
                 AskedBy[data.m_targetZDO] = (data.m_senderPeerID, Time.time);
             }
         }
 
-        /// <summary>Logs the items and the fuel put into a station since the last scan.</summary>
+        /// <summary>Logs the items and the fuel put into a station, or the ammo loaded into a turret, since the last scan.</summary>
         public static void See(ZDO zdo)
         {
+            if (Names.Has<Turret>(zdo))
+            {
+                SeeAmmo(zdo);
+                return;
+            }
             if (!Names.Has<Smelter>(zdo))
             {
                 return;
@@ -105,11 +118,26 @@ namespace ValheimDashboard.EventLog
             Fuels[station.m_uid] = fuel;
         }
 
+        /// <summary>
+        /// Logs the ammo loaded into [turret] since the last scan. A turret only gains ammo when a player loads it, one at a
+        /// time, and loses one with each shot, so ammo loaded while it shoots between two scans is undercounted.
+        /// </summary>
+        private static void SeeAmmo(ZDO turret)
+        {
+            int ammo = turret.GetInt(ZDOVars.s_ammo);
+            if (Ammo.TryGetValue(turret.m_uid, out int before) && ammo > before)
+            {
+                GameEventLog.Write($"Loaded: {turret.GetString(ZDOVars.s_ammoType)} x{ammo - before} in {Names.PrefabName(turret)} by {Doer(turret)}");
+            }
+            Ammo[turret.m_uid] = ammo;
+        }
+
         /// <summary>Logs a tree cut down or a rock mined out as the server destroys it.</summary>
         public static void Destroyed(ZDO zdo)
         {
             Queues.Remove(zdo.m_uid);
             Fuels.Remove(zdo.m_uid);
+            Ammo.Remove(zdo.m_uid);
             if (Names.Has<TreeBase>(zdo))
             {
                 GameEventLog.Write($"Tree cut: {Names.PrefabName(zdo)} by {Doer(zdo)}");

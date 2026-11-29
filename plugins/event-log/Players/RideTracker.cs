@@ -50,7 +50,9 @@ namespace ValheimDashboard.EventLog
             }
             if (now.IsSaddled && !before.IsSaddled)
             {
-                GameEventLog.Write($"Saddled: {name} by {WorkTracker.Doer(zdo)}");
+                string saddle = Names.Prefab(zdo)?.GetComponent<Tameable>()?.m_saddleItem?.gameObject.name;
+                string with = saddle == null ? string.Empty : $" with {saddle}";
+                GameEventLog.Write($"Saddled: {name}{with} by {WorkTracker.Doer(zdo)}");
             }
             if (now.Followed != string.Empty && now.Followed != before.Followed)
             {

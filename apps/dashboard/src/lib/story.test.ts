@@ -84,7 +84,7 @@ describe('storyOf', () => {
         { type: 'tameChanged', timeUtc: timeUtc(7), creature: 'Wolf', change: 'tamed', name: null, line: 'test line' },
         { type: 'tameChanged', timeUtc: timeUtc(8), creature: 'Wolf', change: 'died', name: 'Fluffy', line: 'test line' },
         { type: 'signWritten', timeUtc: timeUtc(9), author: 'Bjorn', text: 'Keep out', line: 'test line' },
-        { type: 'tombstoneEmptied', timeUtc: timeUtc(10), owner: 'Ragnar', player: 'Bjorn', line: 'test line' },
+        { type: 'tombstoneEmptied', timeUtc: timeUtc(10), owner: 'Ragnar', player: 'Bjorn', isTakenLogged: false, line: 'test line' },
       ],
       chat: [{ timeUtc: timeUtc(11), character: 'Bjorn', kind: 'said', text: 'sorry', line: 'test line' }],
     });
@@ -195,7 +195,7 @@ describe('storyOf', () => {
     const snapshot = snapshotWith({
       events: [
         { type: 'locationRevealed', timeUtc: '2026-10-29T10:01:00.000Z', location: 'Eikthyrnir', player: 'Inge Dragonchow', line: 'test line' },
-        { type: 'saddled', timeUtc: '2026-10-29T10:02:00.000Z', creature: 'Lox', player: 'Inge Dragonchow', line: 'test line' },
+        { type: 'saddled', timeUtc: '2026-10-29T10:02:00.000Z', creature: 'Lox', saddle: null, player: 'Inge Dragonchow', line: 'test line' },
         { type: 'tameFollowing', timeUtc: '2026-10-29T10:03:00.000Z', creature: 'Wolf', player: 'Inge Dragonchow', line: 'test line' },
         { type: 'wardAccess', timeUtc: '2026-10-29T10:04:00.000Z', player: 'Inge Dragonchow', ward: 'guard_stone', builder: 'Yan', isGiven: true, line: 'test line' },
         { type: 'mapShared', timeUtc: '2026-10-29T10:04:30.000Z', player: 'Inge Dragonchow', table: 'piece_cartographertable', line: 'test line' },

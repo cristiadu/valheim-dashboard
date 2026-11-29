@@ -4,8 +4,8 @@ using UnityEngine;
 namespace ValheimDashboard.EventLog
 {
     /// <summary>
-    /// Logs fuel put on fires, one line per item, built pieces repaired and maps shared on a map table. A fire's
-    /// fuel only goes down by itself, a piece's health only goes back up by a repair, and a table's map only
+    /// Logs fuel put on fires and shield generators, one line per item, built pieces repaired and maps shared on a map
+    /// table. A fire's fuel only goes down by itself, a piece's health only goes back up by a repair, and a table's map only
     /// changes when someone adds theirs. Each player is found like a smelter's.
     /// </summary>
     internal static class UpkeepTracker
@@ -22,7 +22,7 @@ namespace ValheimDashboard.EventLog
         /// <summary>Logs fuel put on fire [zdo], a repair of piece [zdo] or a map shared on table [zdo] since the last scan.</summary>
         public static void See(ZDO zdo)
         {
-            if (Names.Has<Fireplace>(zdo))
+            if (Names.Has<Fireplace>(zdo) || Names.Has<ShieldGenerator>(zdo))
             {
                 float fuel = zdo.GetFloat(ZDOVars.s_fuel);
                 int added = Fuels.TryGetValue(zdo.m_uid, out float before) && fuel > before ? Mathf.Max(1, Mathf.RoundToInt(fuel - before)) : 0;

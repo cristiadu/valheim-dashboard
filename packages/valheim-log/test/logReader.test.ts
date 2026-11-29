@@ -368,7 +368,7 @@ describe('parseMessage', () => {
       { type: 'chestChanged', timeUtc, item: 'Wood', count: 20, chest: 'piece_chest_wood', player: 'Ragnar', isStored: true },
       { type: 'chestChanged', timeUtc, item: 'Coins', count: 5, chest: 'piece_chest_wood', player: null, isStored: false },
       { type: 'harvested', timeUtc, plant: 'RaspberryBush', player: 'Ragnar' },
-      { type: 'tombstoneEmptied', timeUtc, owner: 'Ragnar', player: 'Bjorn' },
+      { type: 'tombstoneEmptied', timeUtc, owner: 'Ragnar', player: 'Bjorn', isTakenLogged: false },
     ]);
   });
 
@@ -550,7 +550,7 @@ describe('parseMessage', () => {
       { type: 'powerUsed', timeUtc, character: 'Inge Dragonchow' },
       { type: 'locationRevealed', timeUtc, location: 'Eikthyrnir', player: 'Inge Dragonchow' },
       { type: 'riding', timeUtc, player: 'Inge Dragonchow', creature: 'Lox' },
-      { type: 'saddled', timeUtc, creature: 'Lox', player: null },
+      { type: 'saddled', timeUtc, creature: 'Lox', saddle: null, player: null },
       { type: 'tameFollowing', timeUtc, creature: 'Wolf', player: 'Inge Dragonchow' },
       { type: 'cartPulled', timeUtc, player: 'Inge Dragonchow', cart: 'Cart' },
       { type: 'wardAccess', timeUtc, player: 'Inge Dragonchow', ward: 'guard_stone', builder: 'Yan', isGiven: true },
@@ -563,6 +563,37 @@ describe('parseMessage', () => {
       { type: 'fueled', timeUtc, fire: 'fire_pit', player: 'Inge Dragonchow' },
       { type: 'repaired', timeUtc, piece: 'wood_wall', player: 'Inge Dragonchow' },
       { type: 'mapShared', timeUtc, player: 'Inge Dragonchow', table: 'piece_cartographertable' },
+    ]);
+  });
+
+  it('reads item uses and tombstones gone from the event log plugin 3.0.0', () => {
+    // GIVEN one line of each kind, from a player whose name has a space
+    const messages = [
+      'Saddled: Lox with SaddleLox by Inge Dragonchow',
+      'Loaded: TurretBolt x3 in piece_turret by Inge Dragonchow',
+      'Offered: TrophyDeer x2 at offeraltar_deer by Inge Dragonchow',
+      'Feasted: Inge Dragonchow FeastMeadows',
+      'Terrain: raise x4 by Inge Dragonchow',
+      'Bait used: FishingBait by Inge Dragonchow',
+      'Tombstone gone: Ragnar by Inge Dragonchow',
+      'Picked up: Wood x7 by Inge Dragonchow (item 52731986:1420+43)',
+    ];
+
+    // WHEN each message is read
+    const events = messages.map((message) => parseMessage(message, '2026-01-01T00:00:00.000Z'));
+
+    // THEN each line gives its event and values
+    const timeUtc = '2026-01-01T00:00:00.000Z';
+    const player = 'Inge Dragonchow';
+    expect(events).toEqual([
+      { type: 'saddled', timeUtc, creature: 'Lox', saddle: 'SaddleLox', player },
+      { type: 'loaded', timeUtc, item: 'TurretBolt', count: 3, station: 'piece_turret', player },
+      { type: 'offered', timeUtc, item: 'TrophyDeer', count: 2, altar: 'offeraltar_deer', player },
+      { type: 'feasted', timeUtc, character: player, feast: 'FeastMeadows' },
+      { type: 'terrainShaped', timeUtc, piece: 'raise', count: 4, player },
+      { type: 'baitUsed', timeUtc, item: 'FishingBait', player },
+      { type: 'tombstoneEmptied', timeUtc, owner: 'Ragnar', player, isTakenLogged: true },
+      { type: 'itemPickedUp', timeUtc, item: 'Wood', count: 7, player, isFirstPickup: true, itemId: '52731986:1420+43' },
     ]);
   });
 

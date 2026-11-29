@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { type Terrain } from '#/lib/server/models';
-import { terrainOf } from '#/lib/server/terrain';
+import { tableSquaresOf, terrainOf } from '#/lib/server/terrain';
 
 describe('terrainOf', () => {
   it('reads the westmost square and the rows, with Windows line ends', () => {
@@ -24,5 +24,18 @@ describe('terrainOf', () => {
 
     // THEN it says what the first line should be
     expect(read).toThrow('The terrain file starts with "MB", not "squareMeters <meters> first <square>".');
+  });
+});
+
+describe('tableSquaresOf', () => {
+  it('reads the squares a map table shows as explored, leaving its pins out', () => {
+    // GIVEN a map table file of two by two squares with the northwest and southeast ones explored, and one pin
+    const text = 'squareMeters 32 first -1\n#.\n.#\npin 120 -340 3 0 Home\n';
+
+    // WHEN it is read
+    const squares = tableSquaresOf(text);
+
+    // THEN the northwest square is -1,0 and the southeast one 0,-1
+    expect(squares).toEqual(['-1,0', '0,-1']);
   });
 });

@@ -203,6 +203,8 @@ export type ServerState = {
    * `Made` line for them does not take the cost out again.
    */
   unseenCrafts: Record<string, Record<string, number>>;
+  /** Each character's last drop of each item, by character and item: when, as a UTC ISO time, and how many. */
+  lastDrops: Record<string, Record<string, { timeUtc: string; count: number }>>;
 };
 
 /** What one craft of an item at one level makes and takes, for example 20 wood arrows from `{ Wood: 8 }`. */
@@ -226,6 +228,18 @@ export type Terrain = {
 
 /** Start of the terrain file's name, followed by the world name and `.txt`, for example `terrain-Cotil.txt`. */
 export const TERRAIN_FILE_PREFIX = 'terrain-';
+
+/**
+ * Start of the map table file's name, followed by the world name and `.txt`, for example `map-table-Cotil.txt`. It
+ * has the terrain file's header and rows, then one line per pin.
+ */
+export const MAP_TABLE_FILE_PREFIX = 'map-table-';
+
+/** Letter of a square a map table shows as explored, in the map table file. */
+export const MAP_TABLE_EXPLORED = '#';
+
+/** Start of a pin line in the map table file, for example `pin 120 -340 3 0 Home`. */
+export const MAP_TABLE_PIN_PREFIX = 'pin ';
 
 /** First line of the terrain file, with the number of the westmost and southmost square. */
 export const TERRAIN_HEADER_PATTERN = /^squareMeters (?<squareMeters>\d+) first (?<first>-?\d+)$/;
@@ -299,6 +313,13 @@ export const EATEN_AGAIN_MIN_SHARE = 0.19;
  */
 export const SURE_ITEMS_MINUTES = 60;
 
+/**
+ * Seconds after a player drops an item in which a `Made` or `Upgraded` line for it by them is the drop again, not a
+ * craft. Plugins before 3.0.0 counted a crafted item dropped on the ground as made, in the same scan as the drop.
+ * Since then a craft is only logged once two scans of the chests, 5 seconds apart, hold it.
+ */
+export const DROPPED_NOT_MADE_SECONDS = 5;
+
 /** Name of the plugin's file next to the log with each player's health, stamina and eitr now. */
 export const PLAYER_VITALS_FILE_NAME = 'player-vitals.txt';
 
@@ -327,6 +348,8 @@ export type Follower = {
   gameDataRead: string | null;
   /** Time the player vitals file was last changed when it was read, in milliseconds, or null before a read or while it is missing. */
   vitalsChangedMs: number | null;
+  /** Time the map table file was last changed when it was read, in milliseconds, or null before a read or while it is missing. */
+  mapTableChangedMs: number | null;
   /** Missing files already reported, by a key such as `terrain Cotil 2026-11-01T10:43:52.000Z`, so each is reported once. */
   reportedMissing: Set<string>;
 };
