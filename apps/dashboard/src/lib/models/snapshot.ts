@@ -4,6 +4,7 @@ import type { ActivityKind, ActivityRecord } from '#/lib/models/activities';
 import type { ChestRecord } from '#/lib/models/chests';
 import type { DeathItems, MapPoint } from '#/lib/models/map';
 import type { StoryKind } from '#/lib/models/story';
+import { MS_PER_MINUTE } from '#/lib/models/time';
 
 /**
  * Event types friends see in the story of the server. Joins and leaves come from the sessions, and building,
@@ -261,4 +262,4 @@ export type ChatRecord = {
 };
 
 /** Longest time between a plain line and the plugin's details of the same death or boss defeat. */
-export const DETAILS_WINDOW_MS = 60_000;
+export const DETAILS_WINDOW_MS = MS_PER_MINUTE;

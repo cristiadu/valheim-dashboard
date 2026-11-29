@@ -28,6 +28,30 @@ import {
   UPGRADED_PATTERN,
 } from '#/patterns';
 
+/** Whether items went into a chest, cart or ship, or came out of one. */
+export const ChestChange = { Stored: 'Stored', Taken: 'Taken' } as const;
+export type ChestChange = (typeof ChestChange)[keyof typeof ChestChange];
+
+/** Trees cut or rocks mined, as the depleted line names them. */
+export const DepletedKind = { TreeCut: 'Tree cut', RockMined: 'Rock mined' } as const;
+export type DepletedKind = (typeof DepletedKind)[keyof typeof DepletedKind];
+
+/** Food put on a cooking station, or a mead base put in a fermenter. */
+export const FoodStartKind = { Cooking: 'Cooking', Fermenting: 'Fermenting' } as const;
+export type FoodStartKind = (typeof FoodStartKind)[keyof typeof FoodStartKind];
+
+/** Food on a cooking station that got cooked, or burnt to coal. */
+export const FoodDoneKind = { Cooked: 'Cooked', Burnt: 'Burnt' } as const;
+export type FoodDoneKind = (typeof FoodDoneKind)[keyof typeof FoodDoneKind];
+
+/** Mead in a fermenter that is ready, or was tapped. */
+export const MeadState = { Ready: 'ready', Tapped: 'tapped' } as const;
+export type MeadState = (typeof MeadState)[keyof typeof MeadState];
+
+/** How a tombstone ended: emptied by its owner, or gone. */
+export const TombstoneEnd = { Emptied: 'emptied', Gone: 'gone' } as const;
+export type TombstoneEnd = (typeof TombstoneEnd)[keyof typeof TombstoneEnd];
+
 /** Messages about items picked up, dropped, stored, grown, eaten, smelted, cooked, made and lost in tombstones. */
 export const ITEM_MATCHERS: readonly Matcher[] = [
   {
@@ -66,7 +90,7 @@ export const ITEM_MATCHERS: readonly Matcher[] = [
       count: Number(groups.count),
       chest: groups.chest!,
       player: playerOf(groups.player),
-      isStored: groups.change === 'Stored',
+      isStored: groups.change === ChestChange.Stored,
     }),
   },
   {
@@ -82,7 +106,7 @@ export const ITEM_MATCHERS: readonly Matcher[] = [
     toEvent: (groups, timeUtc) => ({
       type: 'depleted',
       timeUtc,
-      kind: groups.kind === 'Tree cut' ? 'tree' : 'rock',
+      kind: groups.kind === DepletedKind.TreeCut ? 'tree' : 'rock',
       thing: groups.thing!,
       player: playerOf(groups.player),
     }),
@@ -117,7 +141,7 @@ export const ITEM_MATCHERS: readonly Matcher[] = [
     toEvent: (groups, timeUtc) => ({
       type: 'foodStarted',
       timeUtc,
-      kind: groups.kind === 'Cooking' ? 'cooking' : 'fermenting',
+      kind: groups.kind === FoodStartKind.Cooking ? 'cooking' : 'fermenting',
       item: groups.item!,
       station: groups.station!,
       player: playerOf(groups.player),
@@ -128,7 +152,7 @@ export const ITEM_MATCHERS: readonly Matcher[] = [
     toEvent: (groups, timeUtc) => ({
       type: 'foodDone',
       timeUtc,
-      isBurnt: groups.kind === 'Burnt',
+      isBurnt: groups.kind === FoodDoneKind.Burnt,
       item: groups.item!,
       station: groups.station!,
       player: playerOf(groups.player),
@@ -138,7 +162,7 @@ export const ITEM_MATCHERS: readonly Matcher[] = [
     pattern: MEAD_PATTERN,
     toEvent: (groups, timeUtc) => {
       const mead = { timeUtc, item: groups.item!, count: Number(groups.count), station: groups.station! };
-      return groups.state === 'ready' ? { type: 'meadReady', ...mead } : { type: 'meadTapped', ...mead, player: playerOf(groups.player) };
+      return groups.state === MeadState.Ready ? { type: 'meadReady', ...mead } : { type: 'meadTapped', ...mead, player: playerOf(groups.player) };
     },
   },
   {
@@ -200,7 +224,7 @@ export const ITEM_MATCHERS: readonly Matcher[] = [
       timeUtc,
       owner: playerOf(groups.owner),
       player: playerOf(groups.player),
-      isTakenLogged: groups.kind === 'gone',
+      isTakenLogged: groups.kind === TombstoneEnd.Gone,
     }),
   },
   {

@@ -19,6 +19,14 @@ import {
   WORLD_SAVE_STEP_PATTERN,
 } from '#/patterns';
 
+/** Whether the game server connected to the network. */
+export const GameServerState = { Connected: 'connected', Disconnected: 'disconnected' } as const;
+export type GameServerState = (typeof GameServerState)[keyof typeof GameServerState];
+
+/** A global key set, or removed. */
+export const GlobalKeyChange = { Set: 'set', Removed: 'removed' } as const;
+export type GlobalKeyChange = (typeof GlobalKeyChange)[keyof typeof GlobalKeyChange];
+
 /** Messages about the server and its world: saves, backups, versions, days, global keys, raids and bosses. */
 export const WORLD_MATCHERS: readonly Matcher[] = [
   {
@@ -75,7 +83,7 @@ export const WORLD_MATCHERS: readonly Matcher[] = [
   },
   {
     pattern: GAME_SERVER_PATTERN,
-    toEvent: (groups, timeUtc) => ({ type: 'gameServer', timeUtc, isConnected: groups.state === 'connected' }),
+    toEvent: (groups, timeUtc) => ({ type: 'gameServer', timeUtc, isConnected: groups.state === GameServerState.Connected }),
   },
   {
     pattern: PLAYFAB_ERROR_PATTERN,
@@ -83,7 +91,7 @@ export const WORLD_MATCHERS: readonly Matcher[] = [
   },
   {
     pattern: GLOBAL_KEY_PATTERN,
-    toEvent: (groups, timeUtc) => ({ type: 'globalKey', timeUtc, key: groups.key!, isSet: groups.change === 'set' }),
+    toEvent: (groups, timeUtc) => ({ type: 'globalKey', timeUtc, key: groups.key!, isSet: groups.change === GlobalKeyChange.Set }),
   },
   {
     pattern: DAY_STARTED_PATTERN,

@@ -24,3 +24,7 @@ export const heldItemsOf = (text: string): Record<string, number> => {
  */
 export const playerOf = (player: string | undefined): string | null =>
   player === UNKNOWN_PLAYER || player === '' ? null : player!;
+
+/** Something turned on or off: PvP for a player, or a ward. */
+export const OnOff = { On: 'on', Off: 'off' } as const;
+export type OnOff = (typeof OnOff)[keyof typeof OnOff];
