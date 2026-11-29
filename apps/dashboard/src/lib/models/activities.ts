@@ -17,6 +17,7 @@ export type ActivityKind =
   | 'gathered'
   | 'stored'
   | 'taken'
+  | 'retrieved'
   | 'planted'
   | 'ate'
   | 'smelted'
@@ -72,6 +73,7 @@ export const ACTIVITY_STORY_KINDS: Record<ActivityKind, StoryKind> = {
   gathered: 'items',
   stored: 'items',
   taken: 'items',
+  retrieved: 'items',
   planted: 'built',
   ate: 'items',
   smelted: 'items',
@@ -112,6 +114,7 @@ export const ACTIVITY_WORDS: Record<Exclude<ActivityKind, 'destroyed'>, { verb: 
   gathered: { verb: 'gathered', one: 'item', many: 'items', ending: '' },
   stored: { verb: 'stored', one: 'item', many: 'items', ending: ' in chests' },
   taken: { verb: 'took', one: 'item', many: 'items', ending: ' from chests' },
+  retrieved: { verb: 'retrieved', one: 'item', many: 'items', ending: ' from a tombstone' },
   planted: { verb: 'planted', one: 'plant', many: 'plants', ending: '' },
   ate: { verb: 'ate or drank', one: 'thing', many: 'things', ending: '' },
   smelted: { verb: 'put', one: 'item', many: 'items', ending: ' into smelters and kilns' },

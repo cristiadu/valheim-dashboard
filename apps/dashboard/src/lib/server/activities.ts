@@ -1,6 +1,7 @@
 import type { LogEvent } from 'valheim-log';
 
 import { ACTIVITY_STORY_KINDS, type ActivityKind, HIT_ON, UNKNOWN_FOOD, UNKNOWN_STATION } from '#/lib/models/activities';
+import { TOMBSTONE_PREFAB } from '#/lib/models/chests';
 import type { Snapshot } from '#/lib/models/snapshot';
 import { characterOfSteamName } from '#/lib/players';
 import { shotItemOf } from '#/lib/server/bags';
@@ -87,9 +88,12 @@ export const addActivityOf = (state: ServerState, event: LogEvent, line: string)
         state.droppers.set(event.itemId, event.player);
       }
       break;
-    case 'chestChanged':
-      addActivity(snapshot, line, timeUtc, event.player, event.isStored ? 'stored' : 'taken', event.item, event.count);
+    case 'chestChanged': {
+      // Items taken from a tombstone are a player's own things back after a death, not chest takes.
+      const kind = event.isStored ? 'stored' : event.chest === TOMBSTONE_PREFAB ? 'retrieved' : 'taken';
+      addActivity(snapshot, line, timeUtc, event.player, kind, event.item, event.count);
       break;
+    }
     case 'planted':
       addActivity(snapshot, line, timeUtc, event.player, 'planted', event.plant, 1);
       break;
