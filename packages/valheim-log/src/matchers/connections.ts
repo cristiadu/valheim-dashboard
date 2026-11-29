@@ -13,6 +13,9 @@ import {
   STEAM_LINKED_PATTERN,
 } from '#/patterns';
 
+/** A player joined the server, or the connection was lost. */
+export type PlayerCountChange = 'joined' | 'connection lost';
+
 /** Messages about players connecting, joining with a character and leaving. */
 export const CONNECTION_MATCHERS: readonly Matcher[] = [
   {
@@ -57,7 +60,7 @@ export const CONNECTION_MATCHERS: readonly Matcher[] = [
       type: 'playerCount',
       timeUtc,
       players: Number(groups.players),
-      isJoin: groups.change === 'joined',
+      isJoin: (groups.change as PlayerCountChange) === 'joined',
     }),
   },
   {

@@ -1,6 +1,7 @@
 import type { LogReader, SessionState } from 'valheim-log';
 
 import type { Snapshot } from '#/lib/models/snapshot';
+import { MS_PER_MINUTE, MS_PER_SECOND, SECONDS_PER_DAY } from '#/lib/models/time';
 import type { LogTail } from '#/lib/server/log-tail';
 
 /** Where the server writes its log when no `LOG_FILE` is set. */
@@ -50,7 +51,7 @@ export const WIKI_API_URL = 'https://valheim.fandom.com/api.php';
 export const WIKI_ITEMS_PER_REQUEST = 16;
 
 /** How long browsers may keep an icon before asking again, in seconds. */
-export const ICON_CACHE_SECONDS = 86_400;
+export const ICON_CACHE_SECONDS = SECONDS_PER_DAY;
 
 /** Shape of an icon file name the icon route serves, so a request cannot reach other files. */
 export const ICON_FILE_PATTERN = /^[a-z0-9-]+\.png$/;
@@ -111,7 +112,7 @@ export const MAX_RUNS = 50;
 export const MAX_ACTIVITIES = 500;
 
 /** Longest pause between two actions of one stretch of activity. */
-export const ACTIVITY_GAP_MS = 10 * 60_000;
+export const ACTIVITY_GAP_MS = 10 * MS_PER_MINUTE;
 
 /** Most log lines kept behind one number or item. */
 export const MAX_SOURCE_LINES = 50;
@@ -129,10 +130,10 @@ export const FORWARDED_HEADER = 'x-forwarded-for';
 export const PASSWORD_COOKIE = 'dashboard_pass';
 
 /** How long a friend stays in after typing the password, in seconds (30 days). */
-export const PASSWORD_COOKIE_SECONDS = 30 * 86_400;
+export const PASSWORD_COOKIE_SECONDS = 30 * SECONDS_PER_DAY;
 
 /** Pause before answering a wrong password, in milliseconds, so guessing many is slow. */
-export const WRONG_PASSWORD_DELAY_MS = 1_000;
+export const WRONG_PASSWORD_DELAY_MS = MS_PER_SECOND;
 
 /** Text for live data requests without the password. */
 export const PASSWORD_NEEDED_TEXT = 'Type the password on the dashboard page first.';

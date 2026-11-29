@@ -19,6 +19,13 @@ import {
   WORLD_SAVE_STEP_PATTERN,
 } from '#/patterns';
 
+/** Whether the game server connected to the network. */
+/** Whether the game server connected to the network. */
+export type GameServerState = 'connected' | 'disconnected';
+
+/** A global key set, or removed. */
+export type GlobalKeyChange = 'set' | 'removed';
+
 /** Messages about the server and its world: saves, backups, versions, days, global keys, raids and bosses. */
 export const WORLD_MATCHERS: readonly Matcher[] = [
   {
@@ -75,7 +82,7 @@ export const WORLD_MATCHERS: readonly Matcher[] = [
   },
   {
     pattern: GAME_SERVER_PATTERN,
-    toEvent: (groups, timeUtc) => ({ type: 'gameServer', timeUtc, isConnected: groups.state === 'connected' }),
+    toEvent: (groups, timeUtc) => ({ type: 'gameServer', timeUtc, isConnected: (groups.state as GameServerState) === 'connected' }),
   },
   {
     pattern: PLAYFAB_ERROR_PATTERN,
@@ -83,7 +90,7 @@ export const WORLD_MATCHERS: readonly Matcher[] = [
   },
   {
     pattern: GLOBAL_KEY_PATTERN,
-    toEvent: (groups, timeUtc) => ({ type: 'globalKey', timeUtc, key: groups.key!, isSet: groups.change === 'set' }),
+    toEvent: (groups, timeUtc) => ({ type: 'globalKey', timeUtc, key: groups.key!, isSet: (groups.change as GlobalKeyChange) === 'set' }),
   },
   {
     pattern: DAY_STARTED_PATTERN,

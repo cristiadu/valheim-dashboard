@@ -13,6 +13,9 @@ export const MINUTES_PER_HOUR = 60;
 /** Hours in one day. */
 export const HOURS_PER_DAY = 24;
 
+/** Seconds in one day. */
+export const SECONDS_PER_DAY = HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE;
+
 /** Milliseconds in one hour. */
 export const MS_PER_HOUR = MINUTES_PER_HOUR * MS_PER_MINUTE;
 
