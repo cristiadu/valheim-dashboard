@@ -12,6 +12,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The test project lives under tests/ and is not part of the plugin. -->
+    <Compile Remove="tests/**" />
+    <InternalsVisibleTo Include="ValheimDashboard.EventLog.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Reference Include="assembly_valheim" HintPath="$(ManagedDir)\assembly_valheim.dll" Private="false" />
     <Reference Include="assembly_utils" HintPath="$(ManagedDir)\assembly_utils.dll" Private="false" />
     <Reference Include="assembly_guiutils" HintPath="$(ManagedDir)\assembly_guiutils.dll" Private="false" />

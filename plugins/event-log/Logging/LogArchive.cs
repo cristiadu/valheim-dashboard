@@ -158,7 +158,7 @@ namespace ValheimDashboard.EventLog
         /// Returns the server-local time of the first timestamped line in [bytes] as <c>20261030-154344</c>, the same
         /// name the dashboard gives a run, or null when no line has a timestamp yet.
         /// </summary>
-        private static string RunKeyOf(byte[] bytes)
+        internal static string RunKeyOf(byte[] bytes)
         {
             foreach (string line in Encoding.UTF8.GetString(bytes).Split('\n'))
             {

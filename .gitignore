@@ -12,6 +12,8 @@ coverage/
 # Plugin build output (.NET bin and obj folders), for every plugin
 /plugins/*/bin/
 /plugins/*/obj/
+/plugins/*/tests/bin/
+/plugins/*/tests/obj/
 
 # Logs, such as dashboard.log
 *.log

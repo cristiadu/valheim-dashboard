@@ -1,0 +1,56 @@
+# Builds the event log plugin against the game's dedicated server and runs its tests, on changes to the plugin.
+name: Event log plugin
+
+on:
+  pull_request:
+    paths:
+      - "plugins/event-log/**"
+      - ".github/workflows/event-log-plugin.yml"
+  push:
+    branches: [main]
+    paths:
+      - "plugins/event-log/**"
+      - ".github/workflows/event-log-plugin.yml"
+
+permissions:
+  contents: read
+
+# Cancels an older run of the same branch when a newer commit arrives.
+concurrency:
+  group: event-log-plugin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      VALHEIM_SERVER_DIR: ${{ github.workspace }}/valheim-server
+      MANAGED_DIR: ${{ github.workspace }}/valheim-server/valheim_server_Data/Managed
+      BEPINEX_PACK_VERSION: 5.4.2360
+      BEPINEX_DIR: ${{ github.workspace }}/bepinex/BepInExPack_Valheim/BepInEx
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      # The plugin compiles against the game's assemblies, which are not in the repository. Anonymous login downloads
+      # the free dedicated server (app 896660); steamcmd needs the 32-bit C runtime on 64-bit Linux.
+      - name: Install Valheim dedicated server
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lib32gcc-s1
+          mkdir -p steamcmd
+          curl -sSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C steamcmd
+          ./steamcmd/steamcmd.sh +force_install_dir "$VALHEIM_SERVER_DIR" +login anonymous +app_update 896660 validate +quit
+      # The plugin also compiles against BepInEx, shipped in the BepInExPack_Valheim mod pack.
+      - name: Install BepInEx
+        run: |
+          curl -sSL -o bepinex.zip "https://thunderstore.io/package/download/denikson/BepInExPack_Valheim/${BEPINEX_PACK_VERSION}/"
+          unzip -q bepinex.zip -d bepinex
+      # Building the test project also builds the plugin, so a compile error against the game fails here.
+      - name: Test
+        run: >-
+          dotnet test plugins/event-log/tests/EventLog.Tests.csproj
+          -p:ValheimServerDir="$VALHEIM_SERVER_DIR"
+          -p:ManagedDir="$MANAGED_DIR"
+          -p:BepInExDir="$BEPINEX_DIR"
