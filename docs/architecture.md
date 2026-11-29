@@ -186,6 +186,27 @@ flowchart LR
 | A change must be JSON from the dashboard's own address | A web page on another site can't change the list through the browser |
 | Comments and other lines stay as they are | The dashboard only adds or removes ID lines |
 
+## World settings
+
+The dedicated server reads its world options from the launch line in `start_headless_server.bat`: `-preset`, `-modifier` and `-setkey`. It reads them only when it starts. There is no day-only option.
+
+```mermaid
+flowchart LR
+  panel[World settings on the Server tab] --> api["/api/world-settings"]
+  api -->|rewrites the launch line| bat["start_headless_server.bat"]
+  api -->|nobody online| restart[Stop with Ctrl+C, then start]
+  api -->|someone online| wait["settings-restart.txt"]
+  wait -->|later, nobody online| restart
+```
+
+| Rule | Why |
+| --- | --- |
+| Only the owner can save | A friend can see the options but cannot change the world |
+| The preset is written before the modifiers | A preset overwrites modifiers that come before it |
+| Name, password, world, port and unknown flags stay as they are | The dashboard only replaces the preset, the five sliders and the four keys |
+| A running server restarts only when nobody is online, and a stopped server stays stopped | The new options apply on the next start without dropping players, and stopping by hand is left alone |
+| The restart uses the start script's Ctrl+C | The server saves the world before it exits |
+
 ## Tabs
 
 | Tab | Shows | Data from |
@@ -195,7 +216,7 @@ flowchart LR
 | Saga | Every game event and chat, with filters, 25 at a time | Snapshot |
 | Map | Land each player walked, chests with what they hold, who is where, last deaths | Snapshot |
 | Recipes | Crafting plans and what is still missing, where to find it, and what the chests can make. Tools, crafting stations, building pieces, materials, and gear and food are separate lists. Only a recipe whose materials someone has found is offered | The viewer's browser, and chests and found items from the snapshot |
-| Server | Up or down, the world and in-game day, bosses met, uptime in the last 24 hours, saves and backups 5 at a time, warnings 10 at a time: crashes, lost Steam or crossplay connections, joins turned away (with who and why) and low disk, and the admins | Snapshot, and `/api/admins` for the admins |
+| Server | Up or down, the world and in-game day, bosses met, uptime in the last 24 hours, saves and backups 5 at a time, warnings 10 at a time: crashes, lost Steam or crossplay connections, joins turned away (with who and why) and low disk, the world settings and the admins | Snapshot, `/api/world-settings` for the launch options, and `/api/admins` for the admins |
 
 Long lists show one page at a time, through one shared pager:
 

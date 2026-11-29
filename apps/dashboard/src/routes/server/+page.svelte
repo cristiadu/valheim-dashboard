@@ -4,6 +4,7 @@
   import Pager from '#/lib/components/Pager';
   import Pill from '#/lib/components/Pill';
   import Admins from '#/lib/components/status/Admins';
+  import WorldSettings from '#/lib/components/status/WorldSettings';
   import BossProgress from '#/lib/components/status/BossProgress';
   import SaveHistory from '#/lib/components/status/SaveHistory';
   import StatGrid from '#/lib/components/StatGrid';
@@ -84,6 +85,8 @@
     </section>
 
     <SaveHistory {snapshot} {timeZone} {nowMs} />
+
+    <WorldSettings />
 
     <Admins {snapshot} {nowMs} />
 

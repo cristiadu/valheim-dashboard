@@ -20,18 +20,36 @@ describe('readConfig', () => {
     const config = readConfig({}, nowMs);
 
     // THEN the defaults are used
-    expect(config).toEqual({ logFile: 'C:\\Valheim Server\\logs.txt', serverUtcOffsetMinutes: -420, password: null });
+    expect(config).toEqual({
+      logFile: 'C:\\Valheim Server\\logs.txt',
+      serverUtcOffsetMinutes: -420,
+      password: null,
+      serverDir: null,
+      repoRoot: null,
+    });
   });
 
   it('reads the log path, offset and password from the settings', () => {
     // GIVEN every setting
-    const env = { LOG_FILE: 'D:\\Valheim\\logs.txt', SERVER_UTC_OFFSET_MINUTES: '-420', DASHBOARD_PASSWORD: ' skol ' };
+    const env = {
+      LOG_FILE: 'D:\\Valheim\\logs.txt',
+      SERVER_UTC_OFFSET_MINUTES: '-420',
+      DASHBOARD_PASSWORD: ' skol ',
+      SERVER_DIR: ' D:\\Valheim ',
+      REPO_ROOT: ' D:\\repo ',
+    };
 
     // WHEN the config is read
     const config = readConfig(env);
 
     // THEN each is used, with the password trimmed
-    expect(config).toEqual({ logFile: 'D:\\Valheim\\logs.txt', serverUtcOffsetMinutes: -420, password: 'skol' });
+    expect(config).toEqual({
+      logFile: 'D:\\Valheim\\logs.txt',
+      serverUtcOffsetMinutes: -420,
+      password: 'skol',
+      serverDir: 'D:\\Valheim',
+      repoRoot: 'D:\\repo',
+    });
   });
 
   it('refuses an offset that is not whole minutes', () => {

@@ -5,12 +5,23 @@ import { PASSWORD_PATH } from '#/lib/models/app';
 import { checkAccess, configuredOwner, configuredPassword, ownerVerdict } from '#/lib/server/access';
 import { compressed } from '#/lib/server/compression';
 import { startIconDownload } from '#/lib/server/icons';
+import { logger } from '#/lib/server/logger';
 import { FORWARDED_HEADER, NO_PASSWORD_SET_TEXT, OWNER_COOKIE, PASSWORD_COOKIE, PASSWORD_NEEDED_TEXT } from '#/lib/server/models';
 import { logRequest } from '#/lib/server/request-log';
+import { applyWaitingRestart } from '#/lib/server/settings-apply';
 
-/** Downloads any missing item icons when the dashboard starts. */
+/** How often to look for a world-settings restart that is waiting for an empty server. */
+const SETTINGS_RESTART_INTERVAL_MS = 20_000;
+
+/** Downloads any missing item icons when the dashboard starts, and restarts the game server once a saved change is due. */
 export const init: ServerInit = () => {
   startIconDownload();
+  const timer = setInterval(() => {
+    void applyWaitingRestart().catch((error: unknown) => {
+      logger.error(`Could not restart the game server for world settings: ${String(error)}`);
+    });
+  }, SETTINGS_RESTART_INTERVAL_MS);
+  timer.unref();
 };
 
 /** Header of a plain text answer. */
