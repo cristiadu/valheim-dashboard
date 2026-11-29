@@ -4,7 +4,7 @@
 </script>
 
 <main>
-  <form method="POST" class="panel">
+  <form method="POST" action="?/password" class="panel">
     <h1 class="panel-title">WELCOME, VIKING</h1>
     <p class="muted">This is our server's page. Type the server password to come in.</p>
     <label class="muted" for="password">Password</label>
