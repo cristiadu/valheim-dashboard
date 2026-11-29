@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { changeRefusal, checkAccess, clientIpOf, isSameSecret, type OwnerSettings, ownerTokenOf, passwordToken } from '#/lib/server/access';
+import { changeRefusal, checkAccess, clientIpOf, isSameSecret, ownerTokenOf, passwordToken } from '#/lib/server/access';
+import type { OwnerSettings } from '#/lib/server/models';
 import { requestTo, TUNNEL_HOST } from '#/lib/test-common';
 
 /** Cookie value for the password `skol`. */

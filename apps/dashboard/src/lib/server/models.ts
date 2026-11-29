@@ -152,11 +152,16 @@ export type Config = {
   serverUtcOffsetMinutes: number;
   /** Password friends type to open the page from outside this PC, or null when none is set. From `DASHBOARD_PASSWORD`. */
   password: string | null;
-  /** Password only the owner types to change admins and settings, or null when none is set. From `OWNER_PASSWORD`. */
-  ownerPassword: string | null;
-  /** The owner's own IP address as the tunnel reports it, or null when none is set. From `OWNER_IP`. */
-  ownerIp: string | null;
 };
+
+/** The owner's settings: the owner password and the IP address the owner browses from, each null when not set. */
+export type OwnerSettings = { password: string | null; ip: string | null };
+
+/** Name of the file next to the server's log that holds the owner's settings, one `password:` or `ip:` line each. */
+export const OWNER_FILE_NAME = 'owner.txt';
+
+/** One line of the owner file, for example `ip: 198.51.100.4`. The value is everything after the key, trimmed. */
+export const OWNER_LINE_PATTERN = /^(?<key>password|ip):\s*(?<value>.*?)\s*$/;
 
 /**
  * What happens to a request: `allowed` serves it, `needsPassword` sends it to the password page and
