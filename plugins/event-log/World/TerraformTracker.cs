@@ -235,7 +235,7 @@ namespace ValheimDashboard.EventLog
                     if (shape != null)
                     {
                         ZPackage settings = new ZPackage();
-                        shape.m_settings.Serialize(settings);
+                        shape.m_settings.Serialize(settings, piece);
                         shapes.Add((piece.name, shape.GetRadius(), settings.GetArray()));
                     }
                 }
