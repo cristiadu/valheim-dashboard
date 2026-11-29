@@ -1,51 +1,60 @@
-import type { JoinRefusedReason, TameChange } from '#/models';
+import type { ChatKind, JoinRefusedReason, MoveKind, TameChange } from '#/models';
 
-/** Words a chat line uses for how it was sent: normal talk, a shout or a whisper. */
-export const CHAT_KINDS = ['said', 'shouted', 'whispered'] as const;
+/**
+ * The words of one closed set, listed from the union type that names them. The object has to hold every
+ * word of the union and nothing else, so the list a regex is built from can't drift from its type.
+ */
+const wordsOf = <Word extends string>(words: Record<Word, true>): Word[] => Object.keys(words) as Word[];
 
-/** Words a player count line uses for a join or a lost connection. */
-export const PLAYER_COUNT_CHANGES = ['joined', 'connection lost'] as const;
-export type PlayerCountChange = (typeof PLAYER_COUNT_CHANGES)[number];
+const CHAT_KINDS = wordsOf<ChatKind>({ said: true, shouted: true, whispered: true });
 
-/** Words a global key line uses for a change. */
-export const GLOBAL_KEY_CHANGES = ['set', 'removed'] as const;
-export type GlobalKeyChange = (typeof GLOBAL_KEY_CHANGES)[number];
+/** A player joined the server, or the connection was lost. */
+export type PlayerCountChange = 'joined' | 'connection lost';
+const PLAYER_COUNT_CHANGES = wordsOf<PlayerCountChange>({ joined: true, 'connection lost': true });
 
-/** Words a line uses for something that is on or off. */
-export const ON_OFF_STATES = ['on', 'off'] as const;
-export type OnOff = (typeof ON_OFF_STATES)[number];
+/** A global key set, or removed. */
+export type GlobalKeyChange = 'set' | 'removed';
+const GLOBAL_KEY_CHANGES = wordsOf<GlobalKeyChange>({ set: true, removed: true });
 
-/** Words a chest line uses for items going in or coming out. */
-export const CHEST_CHANGES = ['Stored', 'Taken'] as const;
-export type ChestChange = (typeof CHEST_CHANGES)[number];
+/** Something turned on or off: PvP for a player, or a ward. */
+export type OnOff = 'on' | 'off';
+const ON_OFF_STATES = wordsOf<OnOff>({ on: true, off: true });
 
-/** Words a depleted line uses for what was cut or mined. */
-export const DEPLETED_KINDS = ['Tree cut', 'Rock mined'] as const;
-export type DepletedKind = (typeof DEPLETED_KINDS)[number];
+/** Whether items went into a chest, cart or ship, or came out of one. */
+export type ChestChange = 'Stored' | 'Taken';
+const CHEST_CHANGES = wordsOf<ChestChange>({ Stored: true, Taken: true });
 
-/** Words a food line uses for food put on a station: cooking, or a mead base fermenting. */
-export const FOOD_START_KINDS = ['Cooking', 'Fermenting'] as const;
-export type FoodStartKind = (typeof FOOD_START_KINDS)[number];
+/** Trees cut or rocks mined, as the depleted line names them. */
+export type DepletedKind = 'Tree cut' | 'Rock mined';
+const DEPLETED_KINDS = wordsOf<DepletedKind>({ 'Tree cut': true, 'Rock mined': true });
 
-/** Words a food line uses for food that came off a station: cooked, or burnt to coal. */
-export const FOOD_DONE_KINDS = ['Cooked', 'Burnt'] as const;
-export type FoodDoneKind = (typeof FOOD_DONE_KINDS)[number];
+/** Food put on a cooking station, or a mead base put in a fermenter. */
+export type FoodStartKind = 'Cooking' | 'Fermenting';
+const FOOD_START_KINDS = wordsOf<FoodStartKind>({ Cooking: true, Fermenting: true });
 
-/** Words a mead line uses for a mead that is ready or was tapped. */
-export const MEAD_STATES = ['ready', 'tapped'] as const;
-export type MeadState = (typeof MEAD_STATES)[number];
+/** Food on a cooking station that got cooked, or burnt to coal. */
+export type FoodDoneKind = 'Cooked' | 'Burnt';
+const FOOD_DONE_KINDS = wordsOf<FoodDoneKind>({ Cooked: true, Burnt: true });
 
-/** Words a tombstone line uses for how it ended. */
-export const TOMBSTONE_ENDS = ['emptied', 'gone'] as const;
-export type TombstoneEnd = (typeof TOMBSTONE_ENDS)[number];
+/** Mead in a fermenter that is ready, or was tapped. */
+export type MeadState = 'ready' | 'tapped';
+const MEAD_STATES = wordsOf<MeadState>({ ready: true, tapped: true });
 
-/** Words a ward access line uses for access given or taken away. */
-export const WARD_ACCESS_CHANGES = ['given', 'removed'] as const;
-export type WardAccessChange = (typeof WARD_ACCESS_CHANGES)[number];
+/** How a tombstone ended: emptied by its owner, or gone. */
+export type TombstoneEnd = 'emptied' | 'gone';
+const TOMBSTONE_ENDS = wordsOf<TombstoneEnd>({ emptied: true, gone: true });
 
-/** Words a game server line uses for its link to Steam. */
-export const GAME_SERVER_STATES = ['connected', 'disconnected'] as const;
-export type GameServerState = (typeof GAME_SERVER_STATES)[number];
+/** A player given access to a ward, or access taken away. */
+export type WardAccessChange = 'given' | 'removed';
+const WARD_ACCESS_CHANGES = wordsOf<WardAccessChange>({ given: true, removed: true });
+
+/** Whether the game server connected to the network. */
+export type GameServerState = 'connected' | 'disconnected';
+const GAME_SERVER_STATES = wordsOf<GameServerState>({ connected: true, disconnected: true });
+
+/** A move a player's game shows on its own line, as opposed to a weapon hit that landed on something. */
+export type PlainMove = Exclude<MoveKind, 'landed'>;
+const PLAIN_MOVES = wordsOf<PlainMove>({ dodged: true, jumped: true, staggered: true });
 
 /** Start of a timestamped line: `10/29/2026 02:43:13: message`. Month comes first. */
 export const TIMESTAMP_PATTERN =
@@ -175,8 +184,18 @@ export const WEARING_PATTERN = /^Wearing: (?<character>.+?) has (?<items>.+)$/;
 /** A creature died after players hit it, with everyone who hit it. Written by the event log plugin. */
 export const CREATURE_KILLED_PATTERN = /^Creature killed: (?<creature>\S+) level (?<level>\d+) by (?<attackers>.+)$/;
 
+/** How a tame changed, by the words the event log plugin writes. */
+export const TAME_CHANGES: ReadonlyMap<string, TameChange> = new Map([
+  ['Tamed', 'tamed'],
+  ['Tame born', 'born'],
+  ['Tame grew up', 'grewUp'],
+  ['Tame died', 'died'],
+]);
+
 /** A tame changed: tamed, born, grown up or died, with its name when it has one. Written by the event log plugin. */
-export const TAME_PATTERN = /^(?<change>Tamed|Tame born|Tame grew up|Tame died): (?<creature>\S+)(?: (?<name>.+))?$/;
+export const TAME_PATTERN = new RegExp(
+  String.raw`^(?<change>${[...TAME_CHANGES.keys()].join('|')}): (?<creature>\S+)(?: (?<name>.+))?$`,
+);
 
 /** A player named a tame. Written by the event log plugin. */
 export const PET_NAMED_PATTERN = /^Pet named: (?<creature>\S+) (?<name>.+)$/;
@@ -299,8 +318,9 @@ export const OBLITERATED_PATTERN = /^Obliterated: (?<item>\S+) x(?<count>\d+) in
  * minute. Written by the event log plugin. Plugin 2.27.0 logged the hit that killed a creature on the sound or effect
  * that took its place, such as `sfx_sword_swing`. Those lines are left out.
  */
-export const MOVES_PATTERN =
-  /^Moves: (?<character>.+?) (?:(?<move>dodged|jumped|staggered)|landed (?<item>\S+) on (?<target>(?!(?:s|v)?fx_)\S+)) x(?<count>\d+)$/;
+export const MOVES_PATTERN = new RegExp(
+  String.raw`^Moves: (?<character>.+?) (?:(?<move>${PLAIN_MOVES.join('|')})|landed (?<item>\S+) on (?<target>(?!(?:s|v)?fx_)\S+)) x(?<count>\d+)$`,
+);
 
 /**
  * A player shot an arrow, a bolt or other ammo. When several kinds of ammo look the same in flight, the line names
@@ -366,14 +386,6 @@ export const NOTHING_HELD = 'nothing';
  * Written by the event log plugin.
  */
 export const TOMBSTONE_EMPTIED_PATTERN = new RegExp(String.raw`^Tombstone (?<kind>${TOMBSTONE_ENDS.join('|')}): (?<owner>.+?) by (?<player>.+)$`);
-
-/** How a tame changed, by the words the event log plugin writes. */
-export const TAME_CHANGES: ReadonlyMap<string, TameChange> = new Map([
-  ['Tamed', 'tamed'],
-  ['Tame born', 'born'],
-  ['Tame grew up', 'grewUp'],
-  ['Tame died', 'died'],
-]);
 
 /** Portal name the event log plugin writes when the portal has no name. */
 export const UNNAMED_PORTAL = 'an unnamed portal';

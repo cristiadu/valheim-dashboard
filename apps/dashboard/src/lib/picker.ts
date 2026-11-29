@@ -1,5 +1,5 @@
 import { BUILDING_RECIPES } from '#/lib/building';
-import { MATERIALS_GROUP, type Recipe, RECIPE_BIOMES } from '#/lib/models/recipes';
+import { MATERIALS_GROUP, type Recipe, RECIPE_BIOMES, type RecipeBiome } from '#/lib/models/recipes';
 import { RECIPES } from '#/lib/recipes';
 import { STATION_RECIPES } from '#/lib/stations';
 import { recipeItemName } from '#/lib/stock';
@@ -25,7 +25,7 @@ const TOOL_IDS = new Set([
 const MATERIAL_IDS = new Set(['bronze', 'bronze-nails', 'iron-nails']);
 
 /** Recipes of [biome], in the order they are listed. */
-const byBiome = (recipes: readonly Recipe[], biome: (typeof RECIPE_BIOMES)[number]): Recipe[] =>
+const byBiome = (recipes: readonly Recipe[], biome: RecipeBiome): Recipe[] =>
   recipes.filter((recipe) => recipe.biome === biome);
 
 /** Every tool, weapon, armor, food and ship recipe, by biome. The forge is a crafting station, so it is not here. */

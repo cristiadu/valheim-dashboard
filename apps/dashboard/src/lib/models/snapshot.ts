@@ -1,5 +1,6 @@
 import type { ChatKind, JoinRefusedReason, LogEvent, PlayerSession } from 'valheim-log';
 
+import { wordsOf } from '#/lib/closed-sets';
 import type { ActivityKind, ActivityRecord } from '#/lib/models/activities';
 import type { ChestRecord } from '#/lib/models/chests';
 import type { DeathItems, MapPoint } from '#/lib/models/map';
@@ -10,43 +11,78 @@ import { MS_PER_MINUTE } from '#/lib/models/time';
  * Event types friends see in the story of the server. Joins and leaves come from the sessions, and building,
  * kills and items from the activities. Areas, gear, places and global keys are kept only when they are news.
  */
-export const STORY_EVENT_TYPES = [
-  'playerDied',
-  'deathDetails',
-  'raidStarted',
-  'raidEnded',
-  'nightSkipped',
-  'wentToBed',
-  'worldLoaded',
-  'serverStopped',
-  'bossSummoned',
-  'bossHurt',
-  'bossDefeated',
-  'closeCall',
-  'globalKey',
-  'areaEntered',
-  'teleported',
-  'pvpChanged',
-  'gearSeen',
-  'placeFound',
-  'tameChanged',
-  'petNamed',
-  'signWritten',
-  'itemHung',
-  'tombstoneEmptied',
-  'bedClaimed',
-  'portalNamed',
-  'wardChanged',
-  'locationRevealed',
-  'saddled',
-  'tameFollowing',
-  'wardAccess',
-  'mapShared',
-  'meadReady',
-] as const;
+export type StoryEventType =
+  | 'playerDied'
+  | 'deathDetails'
+  | 'raidStarted'
+  | 'raidEnded'
+  | 'nightSkipped'
+  | 'wentToBed'
+  | 'worldLoaded'
+  | 'serverStopped'
+  | 'bossSummoned'
+  | 'bossHurt'
+  | 'bossDefeated'
+  | 'closeCall'
+  | 'globalKey'
+  | 'areaEntered'
+  | 'teleported'
+  | 'pvpChanged'
+  | 'gearSeen'
+  | 'placeFound'
+  | 'tameChanged'
+  | 'petNamed'
+  | 'signWritten'
+  | 'itemHung'
+  | 'tombstoneEmptied'
+  | 'bedClaimed'
+  | 'portalNamed'
+  | 'wardChanged'
+  | 'locationRevealed'
+  | 'saddled'
+  | 'tameFollowing'
+  | 'wardAccess'
+  | 'mapShared'
+  | 'meadReady';
+
+/** Every story event type, to tell which log events to keep. */
+export const STORY_EVENT_TYPES = wordsOf<StoryEventType>({
+  playerDied: true,
+  deathDetails: true,
+  raidStarted: true,
+  raidEnded: true,
+  nightSkipped: true,
+  wentToBed: true,
+  worldLoaded: true,
+  serverStopped: true,
+  bossSummoned: true,
+  bossHurt: true,
+  bossDefeated: true,
+  closeCall: true,
+  globalKey: true,
+  areaEntered: true,
+  teleported: true,
+  pvpChanged: true,
+  gearSeen: true,
+  placeFound: true,
+  tameChanged: true,
+  petNamed: true,
+  signWritten: true,
+  itemHung: true,
+  tombstoneEmptied: true,
+  bedClaimed: true,
+  portalNamed: true,
+  wardChanged: true,
+  locationRevealed: true,
+  saddled: true,
+  tameFollowing: true,
+  wardAccess: true,
+  mapShared: true,
+  meadReady: true,
+});
 
 /** A game event friends see, such as a death or a raid. */
-export type StoryEvent = Extract<LogEvent, { type: (typeof STORY_EVENT_TYPES)[number] }> & {
+export type StoryEvent = Extract<LogEvent, { type: StoryEventType }> & {
   /** The log line it was read from. */
   line: string;
 };

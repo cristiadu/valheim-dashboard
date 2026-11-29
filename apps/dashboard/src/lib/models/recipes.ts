@@ -1,3 +1,4 @@
+import { wordsOf } from '#/lib/closed-sets';
 import type { MapChest } from '#/lib/models/map';
 
 /** Where a recipe is made in the game. `Hand` means the crafting menu, with no station. `None` means a piece placed with the hammer that needs nothing nearby. */
@@ -16,17 +17,26 @@ export type CraftingStation =
   | 'Blast furnace'
   | 'Charcoal kiln';
 
-/** Biome a recipe belongs to, in the order players usually reach them. Groups the recipe list. */
-export const RECIPE_BIOMES = ['Meadows', 'Black Forest', 'Swamp', 'Mountain', 'Plains', 'Mistlands', 'Ashlands', 'Deep North'] as const;
+/** Biome a recipe belongs to. Groups the recipe list. */
+export type RecipeBiome = 'Meadows' | 'Black Forest' | 'Swamp' | 'Mountain' | 'Plains' | 'Mistlands' | 'Ashlands' | 'Deep North';
+
+/** Every biome, in the order players usually reach them. */
+export const RECIPE_BIOMES = wordsOf<RecipeBiome>({
+  Meadows: true,
+  'Black Forest': true,
+  Swamp: true,
+  Mountain: true,
+  Plains: true,
+  Mistlands: true,
+  Ashlands: true,
+  'Deep North': true,
+});
 
 /** Picker group for wood, stone, bronze and the other materials. */
 export const MATERIALS_GROUP = 'Materials';
 
 /** Whether a tracked recipe is crafted, built with the hammer, gathered in the world, or a crafting station. */
 export type RecipeKind = 'craft' | 'build' | 'gather' | 'station';
-
-/** One biome from [RECIPE_BIOMES]. */
-export type RecipeBiome = (typeof RECIPE_BIOMES)[number];
 
 /** An item and how many of it. */
 export type ItemAmount = {

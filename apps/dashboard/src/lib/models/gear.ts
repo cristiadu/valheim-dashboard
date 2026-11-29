@@ -1,11 +1,21 @@
+import { wordsOf } from '#/lib/closed-sets';
+
 /** Quality at the end of a piece of gear the snapshot keeps, for example ` quality 2` in `SwordIron quality 2`. */
 export const GEAR_QUALITY_PATTERN = / quality (\d+)$/;
 
-/** Slots on a Vikings character sheet, in the order the sheet draws them. */
-export const GEAR_SLOTS = ['head', 'weapon', 'chest', 'shield', 'cape', 'legs', 'utility'] as const;
-
 /** One slot on the character sheet, for example `head`. */
-export type GearSlot = (typeof GEAR_SLOTS)[number];
+export type GearSlot = 'head' | 'weapon' | 'chest' | 'shield' | 'cape' | 'legs' | 'utility';
+
+/** Slots on a Vikings character sheet, in the order the sheet draws them. */
+export const GEAR_SLOTS = wordsOf<GearSlot>({
+  head: true,
+  weapon: true,
+  chest: true,
+  shield: true,
+  cape: true,
+  legs: true,
+  utility: true,
+});
 
 /** Name of each slot, shown in an empty slot and read out by screen readers. */
 export const GEAR_SLOT_NAMES: Record<GearSlot, string> = {
