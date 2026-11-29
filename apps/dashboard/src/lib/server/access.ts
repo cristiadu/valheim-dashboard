@@ -1,7 +1,8 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 import { readConfig } from '#/lib/server/config';
-import { FORWARDED_HEADER, LOCAL_HOSTNAMES, type AccessDecision } from '#/lib/server/models';
+import { type AccessDecision, FORWARDED_HEADER, LOCAL_HOSTNAMES, type OwnerSettings } from '#/lib/server/models';
+import { readOwnerSettings } from '#/lib/server/owner';
 
 /** Password friends type, read once when the dashboard starts. */
 export const configuredPassword = readConfig(process.env).password;
@@ -20,14 +21,8 @@ export const isLocalRequest = (request: Request): boolean => {
   return LOCAL_HOSTNAMES.includes(hostname) && !request.headers.has(FORWARDED_HEADER);
 };
 
-/** The owner's settings: the owner password and the IP address the owner browses from, each null when not set. */
-export type OwnerSettings = { password: string | null; ip: string | null };
-
-/** The owner settings from the environment, read once when the dashboard starts. */
-const config = readConfig(process.env);
-
-/** Owner settings, read once when the dashboard starts. */
-export const configuredOwner: OwnerSettings = { password: config.ownerPassword, ip: config.ownerIp };
+/** Owner settings from the owner file next to the log, read once when the dashboard starts. */
+export const configuredOwner: OwnerSettings = readOwnerSettings(readConfig(process.env).logFile);
 
 /** Returns the cookie value that proves the owner typed [ownerPassword]. Different from the friends' cookie. */
 export const ownerTokenOf = (ownerPassword: string): string =>
