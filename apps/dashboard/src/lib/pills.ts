@@ -7,6 +7,9 @@ export const serverPill = (isOnline: boolean): Pill => (isOnline ? { text: 'Onli
 /** Whether a player is in the game now: `Online` in green or `Offline` in grey, since being away is normal. */
 export const playerPill = (isOnline: boolean): Pill => (isOnline ? { text: 'Online', tone: 'good' } : { text: 'Offline', tone: 'quiet' });
 
+/** Marks a player who is in the server's admin list, in gold. */
+export const adminPill = (): Pill => ({ text: 'Admin', tone: 'gold' });
+
 /** The server's Steam link: `Connected`, `Disconnected`, or `Not seen yet` before the log says. */
 export const steamPill = (isConnected: boolean | null): Pill => {
   if (isConnected === null) {

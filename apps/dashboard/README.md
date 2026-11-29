@@ -47,6 +47,8 @@ If Windows blocks scripts, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSig
 | `PORT` | `3000` | Port the dashboard listens on |
 | `HOST` | `0.0.0.0` | Address it listens on. The start script sets `127.0.0.1`, so only this PC reaches it directly |
 | `DASHBOARD_PASSWORD` | None | Password friends type on the password page when they come in through the shared link. The start script uses the Valheim server's `-password` from `start_headless_server.bat` |
+| `OWNER_PASSWORD` | None | Password only the owner types, in the owner box on the password page, to change admins and settings through the shared link. Set it in your own environment, never in the repo |
+| `OWNER_IP` | None | The owner's own IP address as the shared link reports it (see `api.ipify.org` from the owner's browser). The owner can change things only from this address, with `OWNER_PASSWORD` typed |
 
 ## How it decides what is true
 

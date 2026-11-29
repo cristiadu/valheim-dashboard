@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { MS_PER_HOUR } from '#/lib/models/time';
-import { playersOf, playerStats, sessionEndMs } from '#/lib/players';
+import { playersOf, playerStats, profileAnchor, sessionEndMs } from '#/lib/players';
 import { sessionWith, snapshotWith, TEST_NOON_MS } from '#/lib/test-common';
 
 describe('playersOf', () => {
@@ -104,5 +104,29 @@ describe('playerStats', () => {
     ]);
     expect(stats[2]!.source).toEqual({ total: 1, lines: [deathLine] });
     expect(stats.at(-1)!.source).toBeNull();
+  });
+});
+
+describe('profileAnchor', () => {
+  it('names the card after the Steam ID, so a link can find it', () => {
+    // GIVEN a player known by their Steam ID
+    const key = 'Steam_76561197984647657';
+
+    // WHEN the anchor is made
+    const anchor = profileAnchor(key);
+
+    // THEN it is the ID with a prefix
+    expect(anchor).toBe('viking-Steam_76561197984647657');
+  });
+
+  it('turns anything an address or an id can not hold into dashes, for a player known only by character', () => {
+    // GIVEN a character name with a space and a symbol, and no Steam ID
+    const key = 'Inge Dragonchow #1';
+
+    // WHEN the anchor is made
+    const anchor = profileAnchor(key);
+
+    // THEN it holds no space or symbol
+    expect(anchor).toBe('viking-Inge-Dragonchow--1');
   });
 });

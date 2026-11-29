@@ -129,6 +129,9 @@ export const FORWARDED_HEADER = 'x-forwarded-for';
 /** Cookie that remembers a friend typed the right password. */
 export const PASSWORD_COOKIE = 'dashboard_pass';
 
+/** Cookie that remembers the owner typed the owner password. Only the owner's browser has it. */
+export const OWNER_COOKIE = 'dashboard_owner';
+
 /** How long a friend stays in after typing the password, in seconds (30 days). */
 export const PASSWORD_COOKIE_SECONDS = 30 * SECONDS_PER_DAY;
 
@@ -149,6 +152,10 @@ export type Config = {
   serverUtcOffsetMinutes: number;
   /** Password friends type to open the page from outside this PC, or null when none is set. From `DASHBOARD_PASSWORD`. */
   password: string | null;
+  /** Password only the owner types to change admins and settings, or null when none is set. From `OWNER_PASSWORD`. */
+  ownerPassword: string | null;
+  /** The owner's own IP address as the tunnel reports it, or null when none is set. From `OWNER_IP`. */
+  ownerIp: string | null;
 };
 
 /**

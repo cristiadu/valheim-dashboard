@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { changeRefusal, checkAccess, isSameSecret, passwordToken } from '#/lib/server/access';
+import { changeRefusal, checkAccess, clientIpOf, isSameSecret, type OwnerSettings, ownerTokenOf, passwordToken } from '#/lib/server/access';
 import { requestTo, TUNNEL_HOST } from '#/lib/test-common';
 
 /** Cookie value for the password `skol`. */
@@ -58,23 +58,65 @@ describe('changeRefusal', () => {
   /** The dashboard's address on this PC. */
   const ORIGIN = 'http://localhost:3000';
 
-  it('lets the page on this PC change the settings', () => {
+  /** The owner's settings in these tests: password ownerpass, from the address 198.51.100.4. */
+  const OWNER: OwnerSettings = { password: 'ownerpass', ip: '198.51.100.4' };
+
+  /** Cookie the owner's browser holds after typing ownerpass. */
+  const OWNER_TOKEN = ownerTokenOf('ownerpass');
+
+  /** Headers of the owner's browser over the tunnel, from the owner's address. */
+  const OWNER_FORWARDED = { 'x-forwarded-for': '198.51.100.4' };
+
+  it('lets the page on this PC change the settings, with no owner sign-in', () => {
     // GIVEN a JSON request made on this PC from the dashboard's own page
     const request = requestTo('localhost:3000', { ...JSON_BODY, origin: ORIGIN });
 
     // WHEN it is checked
-    const refusal = changeRefusal(request, ORIGIN);
+    const refusal = changeRefusal(request, ORIGIN, OWNER, undefined);
 
     // THEN it may
     expect(refusal).toBeNull();
   });
 
-  it('refuses a friend who typed the password, since they could make themselves an admin', () => {
-    // GIVEN a JSON request through the tunnel
-    const request = requestTo(TUNNEL_HOST, { ...JSON_BODY, ...FORWARDED });
+  it('lets the owner change settings over the tunnel, with the owner password and from the owner IP', () => {
+    // GIVEN the owner's JSON request through the tunnel, with the owner cookie
+    const request = requestTo(TUNNEL_HOST, { ...JSON_BODY, ...OWNER_FORWARDED });
 
     // WHEN it is checked
-    const refusal = changeRefusal(request, `https://${TUNNEL_HOST}`);
+    const refusal = changeRefusal(request, `https://${TUNNEL_HOST}`, OWNER, OWNER_TOKEN);
+
+    // THEN it may
+    expect(refusal).toBeNull();
+  });
+
+  it('refuses the owner cookie from any other address, since the cookie alone is not enough', () => {
+    // GIVEN the owner's cookie, sent from a friend's address
+    const request = requestTo(TUNNEL_HOST, { ...JSON_BODY, 'x-forwarded-for': '203.0.113.7' });
+
+    // WHEN it is checked
+    const refusal = changeRefusal(request, `https://${TUNNEL_HOST}`, OWNER, OWNER_TOKEN);
+
+    // THEN it is refused as forbidden
+    expect(refusal?.status).toBe(403);
+  });
+
+  it('refuses the owner address without the owner password, since the address alone is not enough', () => {
+    // GIVEN the owner's address and no owner cookie
+    const request = requestTo(TUNNEL_HOST, { ...JSON_BODY, ...OWNER_FORWARDED });
+
+    // WHEN it is checked
+    const refusal = changeRefusal(request, `https://${TUNNEL_HOST}`, OWNER, undefined);
+
+    // THEN it is refused as forbidden
+    expect(refusal?.status).toBe(403);
+  });
+
+  it('refuses everyone over the tunnel when no owner password or IP is set', () => {
+    // GIVEN the owner's cookie and address, but the owner settings are not configured
+    const request = requestTo(TUNNEL_HOST, { ...JSON_BODY, ...OWNER_FORWARDED });
+
+    // WHEN it is checked with no owner password and no IP
+    const refusal = changeRefusal(request, `https://${TUNNEL_HOST}`, { password: null, ip: null }, OWNER_TOKEN);
 
     // THEN it is refused as forbidden
     expect(refusal?.status).toBe(403);
@@ -85,7 +127,7 @@ describe('changeRefusal', () => {
     const request = requestTo('localhost:3000', { ...JSON_BODY, ...FORWARDED });
 
     // WHEN it is checked
-    const refusal = changeRefusal(request, ORIGIN);
+    const refusal = changeRefusal(request, ORIGIN, OWNER, undefined);
 
     // THEN it is refused as forbidden
     expect(refusal?.status).toBe(403);
@@ -96,7 +138,7 @@ describe('changeRefusal', () => {
     const request = requestTo('localhost:3000', { ...JSON_BODY, origin: 'https://example.com' });
 
     // WHEN it is checked
-    const refusal = changeRefusal(request, ORIGIN);
+    const refusal = changeRefusal(request, ORIGIN, OWNER, undefined);
 
     // THEN it is refused as forbidden
     expect(refusal?.status).toBe(403);
@@ -107,13 +149,25 @@ describe('changeRefusal', () => {
     const request = requestTo('localhost:3000', { 'content-type': 'text/plain' });
 
     // WHEN it is checked
-    const refusal = changeRefusal(request, ORIGIN);
+    const refusal = changeRefusal(request, ORIGIN, OWNER, undefined);
 
     // THEN it is refused as an unsupported type
     expect(refusal?.status).toBe(415);
   });
 });
 
+describe('clientIpOf', () => {
+  it('takes the last address the tunnel added, not one a visitor sent ahead of it', () => {
+    // GIVEN a visitor who claims to be the owner, with the tunnel's entry after the claim
+    const request = requestTo(TUNNEL_HOST, { 'x-forwarded-for': '198.51.100.4, 203.0.113.7' });
+
+    // WHEN the address is read
+    const ip = clientIpOf(request);
+
+    // THEN it is the tunnel's entry, which is the friend's
+    expect(ip).toBe('203.0.113.7');
+  });
+});
 describe('checkAccess', () => {
   it('lets requests made on this PC in without a password', () => {
     // GIVEN the updater asking for the status on this PC

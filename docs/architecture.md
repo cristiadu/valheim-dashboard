@@ -181,7 +181,8 @@ flowchart LR
 | Rule | Why |
 | --- | --- |
 | Only a player the log has shown, in the server's player history or a session, can be added | Nobody who never joined can be made an admin, and nothing but a real ID reaches the file |
-| Only a request made on the server PC can add or remove | A friend with the password can read the list but can't make themselves an admin |
+| Only the owner can add or remove: a request on the server PC, or the owner typed `OWNER_PASSWORD` (a cookie) and comes from `OWNER_IP` | A friend with the server password can read the list but can't make themselves an admin |
+| The owner's address is the last `X-Forwarded-For` entry, the one the tunnel adds | A visitor can't claim the owner's address by sending their own header first |
 | A change must be JSON from the dashboard's own address | A web page on another site can't change the list through the browser |
 | Comments and other lines stay as they are | The dashboard only adds or removes ID lines |
 

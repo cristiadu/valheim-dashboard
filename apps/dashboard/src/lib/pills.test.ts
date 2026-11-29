@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bossPill, planPill, playerPill, serverPill, steamPill, warningPill } from '#/lib/pills';
+import { adminPill, bossPill, planPill, playerPill, serverPill, steamPill, warningPill } from '#/lib/pills';
 
 describe('serverPill', () => {
   it('shows an up server in green and a down one in red', () => {
@@ -70,5 +70,15 @@ describe('planPill', () => {
       { text: '1 item missing', tone: 'quiet' },
       { text: '3 items missing', tone: 'quiet' },
     ]);
+  });
+});
+
+describe('adminPill', () => {
+  it('marks an admin in gold', () => {
+    // GIVEN / WHEN the pill of an admin is made
+    const pill = adminPill();
+
+    // THEN it says Admin in gold
+    expect(pill).toEqual({ text: 'Admin', tone: 'gold' });
   });
 });

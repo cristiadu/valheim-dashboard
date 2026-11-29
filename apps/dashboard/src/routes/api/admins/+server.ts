@@ -1,14 +1,16 @@
 import { json, text, type RequestEvent } from '@sveltejs/kit';
 
 import type { AdminChange, AdminsView } from '#/lib/models/admins';
-import { changeRefusal, isLocalRequest } from '#/lib/server/access';
+import { changeRefusal, configuredOwner, isOwnerRequest } from '#/lib/server/access';
 import { addAdmin, adminIdsOf, adminsView, knownPlayersOf, readAdminList, removeAdmin } from '#/lib/server/admins';
 import { currentServer } from '#/lib/server/live';
+import { OWNER_COOKIE } from '#/lib/server/models';
 
 /** Returns the admins panel's data: the server's admin list, the players who can be added, and whether this request may change it. */
-const viewFor = async (request: Request): Promise<AdminsView> => {
+const viewFor = async ({ request, cookies }: RequestEvent): Promise<AdminsView> => {
   const { folder, sessionState } = await currentServer();
-  return adminsView(adminIdsOf(await readAdminList(folder)), knownPlayersOf(sessionState), isLocalRequest(request));
+  const canEdit = isOwnerRequest(request, configuredOwner, cookies.get(OWNER_COOKIE));
+  return adminsView(adminIdsOf(await readAdminList(folder)), knownPlayersOf(sessionState), canEdit);
 };
 
 /** Reads the player to change from the request's JSON, or null when it has none. */
@@ -22,11 +24,12 @@ const steamIdOf = async (request: Request): Promise<string | null> => {
 };
 
 /** Returns the admin list and who can be added. */
-export const GET = async ({ request }: RequestEvent): Promise<Response> => json(await viewFor(request));
+export const GET = async (event: RequestEvent): Promise<Response> => json(await viewFor(event));
 
-/** Makes a player the server has seen an admin. */
-export const POST = async ({ request, url }: RequestEvent): Promise<Response> => {
-  const refusal = changeRefusal(request, url.origin);
+/** Makes a player the server has seen an admin. Only the owner may. */
+export const POST = async (event: RequestEvent): Promise<Response> => {
+  const { request, url, cookies } = event;
+  const refusal = changeRefusal(request, url.origin, configuredOwner, cookies.get(OWNER_COOKIE));
   if (refusal !== null) {
     return text(refusal.text, { status: refusal.status });
   }
@@ -38,12 +41,13 @@ export const POST = async ({ request, url }: RequestEvent): Promise<Response> =>
   if ((await addAdmin(folder, knownPlayersOf(sessionState), steamId)) === 'unknownPlayer') {
     return text('Only players who have been on the server can be admins.', { status: 422 });
   }
-  return json(await viewFor(request));
+  return json(await viewFor(event));
 };
 
-/** Takes an admin off the list. */
-export const DELETE = async ({ request, url }: RequestEvent): Promise<Response> => {
-  const refusal = changeRefusal(request, url.origin);
+/** Takes an admin off the list. Only the owner may. */
+export const DELETE = async (event: RequestEvent): Promise<Response> => {
+  const { request, url, cookies } = event;
+  const refusal = changeRefusal(request, url.origin, configuredOwner, cookies.get(OWNER_COOKIE));
   if (refusal !== null) {
     return text(refusal.text, { status: refusal.status });
   }
@@ -53,5 +57,5 @@ export const DELETE = async ({ request, url }: RequestEvent): Promise<Response> 
   }
   const { folder } = await currentServer();
   await removeAdmin(folder, steamId);
-  return json(await viewFor(request));
+  return json(await viewFor(event));
 };
