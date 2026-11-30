@@ -23,6 +23,9 @@ namespace ValheimDashboard.EventLog
         /// <summary>Milliseconds between copies. A crash loses at most this much of the log's end.</summary>
         private const int CopyIntervalMilliseconds = 5000;
 
+        /// <summary>Bytes read at a time, so a log stretched with empty bytes is not read whole every few seconds.</summary>
+        private const int ReadChunkBytes = 64 * 1024;
+
         /// <summary>A line the server stamped with its local time, such as <c>10/30/2026 15:43:44: Valheim version</c>.</summary>
         private static readonly Regex TimestampPattern = new Regex(
             @"^(?<month>\d{2})/(?<day>\d{2})/(?<year>\d{4}) (?<hour>\d{2}):(?<minute>\d{2}):(?<second>\d{2}): ",
@@ -89,7 +92,11 @@ namespace ValheimDashboard.EventLog
             }
         }
 
-        /// <summary>Writes the part of the server's log that the run's copy does not have yet, creating the copy once the run has a name.</summary>
+        /// <summary>
+        /// Writes the part of the server's log that the run's copy does not have yet, creating the copy once the run has a name.
+        /// A log can be stretched with empty bytes that the server then writes over, so the log's length is not a sign of
+        /// new text: only the text before the first empty byte counts.
+        /// </summary>
         private static void CopyNewBytes()
         {
             if (!File.Exists(logPath))
@@ -106,7 +113,7 @@ namespace ValheimDashboard.EventLog
                 }
                 if (copyPath == null)
                 {
-                    byte[] whole = ReadFrom(log, 0);
+                    byte[] whole = ReadWritten(log, 0);
                     string runKey = RunKeyOf(whole);
                     if (runKey == null)
                     {
@@ -119,11 +126,11 @@ namespace ValheimDashboard.EventLog
                     copiedBytes = whole.Length;
                     return;
                 }
-                if (log.Length == copiedBytes)
+                byte[] added = ReadWritten(log, copiedBytes);
+                if (added.Length == 0)
                 {
                     return;
                 }
-                byte[] added = ReadFrom(log, copiedBytes);
                 using (FileStream copy = new FileStream(copyPath, FileMode.Append, FileAccess.Write, FileShare.Read))
                 {
                     copy.Write(added, 0, added.Length);
@@ -132,26 +139,34 @@ namespace ValheimDashboard.EventLog
             }
         }
 
-        /// <summary>Returns the bytes of [log] from [offset] to its end as of now.</summary>
-        private static byte[] ReadFrom(FileStream log, long offset)
+        /// <summary>
+        /// Returns the bytes of [log] from [offset] up to the first empty byte, or to its end when there is none. A server
+        /// that starts while the old one is still shutting down finds its log stretched to the old length with empty bytes,
+        /// because the old one writes its last lines at its old position. The new run writes over those empty bytes, so
+        /// the log never grows, and the old server's lines after them are not this run's.
+        /// </summary>
+        internal static byte[] ReadWritten(Stream log, long offset)
         {
-            byte[] bytes = new byte[log.Length - offset];
             log.Seek(offset, SeekOrigin.Begin);
-            int read = 0;
-            while (read < bytes.Length)
+            byte[] chunk = new byte[ReadChunkBytes];
+            using (MemoryStream written = new MemoryStream())
             {
-                int count = log.Read(bytes, read, bytes.Length - read);
-                if (count == 0)
+                while (true)
                 {
-                    break;
+                    int count = log.Read(chunk, 0, chunk.Length);
+                    if (count == 0)
+                    {
+                        break;
+                    }
+                    int emptyAt = Array.IndexOf(chunk, (byte)0, 0, count);
+                    written.Write(chunk, 0, emptyAt == -1 ? count : emptyAt);
+                    if (emptyAt != -1)
+                    {
+                        break;
+                    }
                 }
-                read += count;
+                return written.ToArray();
             }
-            if (read < bytes.Length)
-            {
-                Array.Resize(ref bytes, read);
-            }
-            return bytes;
         }
 
         /// <summary>
