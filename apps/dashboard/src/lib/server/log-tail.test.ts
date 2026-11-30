@@ -1,10 +1,20 @@
-import { appendFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdtemp, open, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { LogTail } from '#/lib/server/log-tail';
+
+/** Writes [text] into the file at [path] starting at byte [position], keeping the rest of the file as it is. */
+const writeOver = async (path: string, text: string, position: number): Promise<void> => {
+  const file = await open(path, 'r+');
+  try {
+    await file.write(text, position);
+  } finally {
+    await file.close();
+  }
+};
 
 describe('LogTail', () => {
   let folder: string;
@@ -63,6 +73,43 @@ describe('LogTail', () => {
     // THEN the listener hears about the new file and gets its line
     expect(newFiles).toBe(1);
     expect(lines).toEqual(['old run line one', 'old run line two', 'new run']);
+  });
+
+  it('reads lines written over empty bytes without the file growing', async () => {
+    // GIVEN a log a dying server stretched with empty bytes, with the new run's first line already in it
+    const padding = Buffer.alloc(100_000);
+    await writeFile(path, Buffer.concat([Buffer.from('first\n'), padding]));
+    await tail.poll();
+
+    // WHEN the new run writes its next line over the empty bytes, so the file stays the same size
+    await writeOver(path, 'second\n', 'first\n'.length);
+    await tail.poll();
+
+    // THEN the line comes once, without the empty bytes
+    expect(lines).toEqual(['first', 'second']);
+  });
+
+  it('leaves the old server lines after the empty bytes unread until the new run reaches them', async () => {
+    // GIVEN a log with a line, empty bytes, and the old server's last line at the end
+    await writeFile(path, Buffer.concat([Buffer.from('first\n'), Buffer.alloc(10), Buffer.from('old run last line\n')]));
+
+    // WHEN it is read
+    await tail.poll();
+
+    // THEN only the new run's line comes
+    expect(lines).toEqual(['first']);
+  });
+
+  it('reads a log longer than one read at a time', async () => {
+    // GIVEN a log of 100 lines of 1,000 characters, longer than one read
+    const longLines = Array.from({ length: 100 }, (_, index) => `${index}`.padEnd(1_000, 'x'));
+    await writeFile(path, `${longLines.join('\n')}\n`);
+
+    // WHEN it is read
+    await tail.poll();
+
+    // THEN every line comes whole, in order
+    expect(lines).toEqual(longLines);
   });
 
   it('waits quietly while the log does not exist', async () => {

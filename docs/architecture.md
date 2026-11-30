@@ -68,6 +68,10 @@ sequenceDiagram
   T->>S: End the run, close open sessions
 ```
 
+A new server can start while the old one is still shutting down. The old one then writes its last lines at its old
+position, which stretches `logs.txt` to the old length with empty bytes, and the new run writes over them. The file
+never grows, so the reader and the event log plugin read up to the first empty byte, not to the end of the file.
+
 | A run ends as | When |
 | --- | --- |
 | `stopped` | The log has a clean stop line. |
