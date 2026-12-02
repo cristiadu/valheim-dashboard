@@ -43,6 +43,7 @@ export const serverWarnings = (snapshot: Snapshot): ServerWarning[] => {
     .filter((run) => run.endReason === 'crashed')
     .map(
       (run): ServerWarning => ({
+        key: `crash:${run.startUtc}`,
         kind: 'crash',
         timeUtc: run.lastLineUtc,
         text: 'Server went down without a clean stop',
@@ -50,15 +51,28 @@ export const serverWarnings = (snapshot: Snapshot): ServerWarning[] => {
       }),
     );
   const drops = snapshot.steamDropsUtc.map(
-    (timeUtc): ServerWarning => ({ kind: 'steam', timeUtc, text: 'Server lost its Steam connection', source: linesAt(steamLines, timeUtc) }),
+    (timeUtc, index): ServerWarning => ({
+      key: `steam:${timeUtc}:${index}`,
+      kind: 'steam',
+      timeUtc,
+      text: 'Server lost its Steam connection',
+      source: linesAt(steamLines, timeUtc),
+    }),
   );
   const crossplayLines = serverSource(snapshot, 'crossplay').lines;
   const crossplayDrops = snapshot.crossplayDropsUtc.map(
-    (timeUtc): ServerWarning => ({ kind: 'crossplay', timeUtc, text: 'Crossplay lost its connection', source: linesAt(crossplayLines, timeUtc) }),
+    (timeUtc, index): ServerWarning => ({
+      key: `crossplay:${timeUtc}:${index}`,
+      kind: 'crossplay',
+      timeUtc,
+      text: 'Crossplay lost its connection',
+      source: linesAt(crossplayLines, timeUtc),
+    }),
   );
   const refusedLines = serverSource(snapshot, 'refused').lines;
   const refused = snapshot.refusedJoins.map(
-    ({ timeUtc, player, reason }): ServerWarning => ({
+    ({ timeUtc, player, reason }, index): ServerWarning => ({
+      key: `refused:${timeUtc}:${index}`,
       kind: 'refused',
       timeUtc,
       text: `${player ?? 'Someone'} couldn't join: ${REFUSED_REASON_TEXTS[reason]}`,
@@ -70,6 +84,7 @@ export const serverWarnings = (snapshot: Snapshot): ServerWarning[] => {
     disk !== null && disk.availableBytes < disk.warnBelowBytes
       ? [
           {
+            key: `disk:${disk.timeUtc}`,
             kind: 'disk',
             timeUtc: disk.timeUtc,
             text: `Disk almost full: ${(disk.availableBytes / BYTES_PER_GB).toFixed(1)} GB free`,

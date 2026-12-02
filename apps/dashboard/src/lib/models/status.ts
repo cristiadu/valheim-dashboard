@@ -29,6 +29,8 @@ export type WarningKind = 'crash' | 'steam' | 'crossplay' | 'refused' | 'disk';
 
 /** One problem on the Server tab. */
 export type ServerWarning = {
+  /** Stable id for the list. Two crashes can share a last-line time, so time and text alone are not enough. */
+  key: string;
   /** What went wrong, shown as a pill. */
   kind: WarningKind;
   /** When it happened, as a UTC ISO string. */
