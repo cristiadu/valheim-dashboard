@@ -98,6 +98,25 @@ describe('serverWarnings', () => {
       ['crash', 'Server went down without a clean stop'],
     ]);
   });
+
+  it('gives each crash its own key when two runs share a last-line time', () => {
+    // GIVEN two crashed runs whose last log line has the same clock time
+    const snapshot = snapshotWith({
+      runs: [
+        { startUtc: '2026-12-01T01:40:00.000Z', lastLineUtc: '2026-12-01T01:46:34.000Z', endReason: 'crashed' },
+        { startUtc: '2026-12-01T01:46:39.000Z', lastLineUtc: '2026-12-01T01:46:34.000Z', endReason: 'crashed' },
+      ],
+    });
+
+    // WHEN warnings are listed
+    const warnings = serverWarnings(snapshot);
+
+    // THEN both crashes show, each with its own list key
+    expect(warnings.map((warning) => [warning.kind, warning.timeUtc, warning.key])).toEqual([
+      ['crash', '2026-12-01T01:46:34.000Z', 'crash:2026-12-01T01:40:00.000Z'],
+      ['crash', '2026-12-01T01:46:34.000Z', 'crash:2026-12-01T01:46:39.000Z'],
+    ]);
+  });
 });
 
 describe('upStretches', () => {

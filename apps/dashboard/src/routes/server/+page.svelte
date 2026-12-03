@@ -95,7 +95,7 @@
       <Pager items={warnings} size={PANEL_PAGE_SIZE}>
         {#snippet children(items)}
           <div>
-            {#each items as warning (warning.timeUtc + warning.text)}
+            {#each items as warning (warning.key)}
               <LogLines title={warning.text} source={warning.source}>
                 <span class="line">
                   <span class="mono muted">{whenLabel(warning.timeUtc, timeZone, nowMs)}</span>
