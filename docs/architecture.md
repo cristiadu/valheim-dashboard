@@ -594,8 +594,8 @@ the plugin inside the game server. These keep that to reviewed code.
 `installer/install.ps1`, started with `installer/install.cmd`, is a separate setup from `scripts/start-valheim.ps1`.
 The dedicated server stays in its Steam folder. The event log plugin is copied to
 `BepInEx\plugins\ValheimDashboard.EventLog.dll` in that folder, which is where the dedicated server loads it.
-The world is not in the GitHub package. A zip of the Valheim server folder, placed next to `install.cmd`, is
-unpacked to `C:\Valheim Server` with the same files and structure, and the start file is pointed at the world
+The world is not in the GitHub package. The setup window asks for a zip of the Valheim server folder. That zip
+is unpacked to `C:\Valheim Server` with the same files and structure, and the start file is pointed at the world
 in it. The dashboard program is installed under `%LOCALAPPDATA%\Valheim Dashboard`, and a desktop shortcut runs
 `run.cmd` there.
 

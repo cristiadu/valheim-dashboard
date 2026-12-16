@@ -1,5 +1,5 @@
 Download ValheimDashboard-Setup.zip. No GitHub account is needed. The world is not in this download.
 
-Unzip it, put the Valheim server folder zip in that same folder, and double-click install.cmd. The dedicated server stays in its Steam folder. The event log plugin is copied to BepInEx\plugins there, the server folder is unpacked to C:\Valheim Server, and a desktop shortcut starts the server and the dashboard.
+Unzip it and double-click install.cmd. The setup window asks for the zip of the Valheim server folder. The dedicated server stays in its Steam folder. The event log plugin is copied to BepInEx\plugins there, the server folder is unpacked to C:\Valheim Server, and a desktop shortcut starts the server and the dashboard.
 
 The dashboard is at http://127.0.0.1:3000 on this PC. To open it from another device, point Cloudflare Tunnel, Tailscale, ngrok, or playit.gg at that address.

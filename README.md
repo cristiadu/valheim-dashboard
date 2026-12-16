@@ -28,8 +28,8 @@ dedicated server from Steam. CI publishes that zip, plus `dashboard.zip` and `ev
 `main` that changes the dashboard, its packages, or the plugin
 ([`.github/workflows/release-packages.yml`](.github/workflows/release-packages.yml)).
 
-The world is not in that download. Put the zip of the Valheim server folder in the same folder as `install.cmd`,
-then double-click `install.cmd`. The dedicated server stays in
+The world is not in that download. Double-click `install.cmd`. The setup window asks for the zip of the
+Valheim server folder. The dedicated server stays in
 `C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated server`. The installer copies the event log
 plugin to `BepInEx\plugins\ValheimDashboard.EventLog.dll` there, which is the only folder the dedicated server
 loads it from, and unpacks the server folder into `C:\Valheim Server` with the same files and structure. The
