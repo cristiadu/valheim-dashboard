@@ -1,10 +1,22 @@
 # Builds the dashboard and the event log plugin, and publishes them on a GitHub release. The packages are public,
-# so an install can download them with no account.
+# so an install can download them with no account. A push to main that changes those packages publishes again.
 name: Release packages
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths:
+      - 'apps/dashboard/**'
+      - 'packages/**'
+      - 'plugins/event-log/**'
+      - 'installer/**'
+      - 'scripts/start-valheim.ps1'
+      - 'scripts/start-valheim.cmd'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/release-packages.yml'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -65,21 +77,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="${GITHUB_REF_NAME}"
+          tag="packaged"
           notes="installer/RELEASE.txt"
+          files="installer/dist/dashboard.zip installer/dist/event-log.zip installer/dist/SHA256SUMS.txt installer/dist/ValheimDashboard-Setup.zip"
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" \
-              installer/dist/dashboard.zip \
-              installer/dist/event-log.zip \
-              installer/dist/SHA256SUMS.txt \
-              installer/dist/ValheimDashboard-Setup.zip \
-              --clobber
+            gh release upload "$tag" $files --clobber
+            gh release edit "$tag" --latest --notes-file "$notes"
           else
-            gh release create "$tag" \
-              installer/dist/dashboard.zip \
-              installer/dist/event-log.zip \
-              installer/dist/SHA256SUMS.txt \
-              installer/dist/ValheimDashboard-Setup.zip \
-              --title "$tag" \
+            gh release create "$tag" $files \
+              --target "${GITHUB_SHA}" \
+              --latest \
+              --title "Valheim dashboard" \
               --notes-file "$notes"
           fi

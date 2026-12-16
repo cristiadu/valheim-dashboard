@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,34 +29,6 @@ export const launchFromText = (text) => ({
   logFile: flagValue(text, 'logFile'),
   password: flagValue(text, 'password'),
 });
-
-/**
- * Same launch line, with the save folder and log path pointed at the new server folder.
- * @param {string} text
- * @param {string} savedir
- * @param {string} logFile
- */
-export const relocatedLaunch = (text, savedir, logFile) => {
-  const replaceFlag = (source, name, value) =>
-    source.replace(new RegExp(`-${name}\\s+(?:"[^"]*"|“[^”]*”|\\S+)`, 'i'), `-${name} "${value}"`);
-  return replaceFlag(replaceFlag(text, 'savedir', savedir), 'logFile', logFile);
-};
-
-/**
- * Names inside worlds_local that belong to [world]: the world itself, its .db/.fwl files and its backups.
- * @param {string[]} entryNames
- * @param {string} world
- */
-export const worldSaveNames = (entryNames, world) =>
-  entryNames.filter((name) => name === world || name.startsWith(`${world}.`) || name.startsWith(`${world}_backup`));
-
-/**
- * Files next to the saves that the dashboard keeps for [world].
- * @param {string[]} entryNames
- * @param {string} world
- */
-export const worldSideNames = (entryNames, world) =>
-  entryNames.filter((name) => name === `terrain-${world}.txt` || name === `map-table-${world}.txt`);
 
 /**
  * Parses SHA256SUMS.txt lines of "<hash>  <file>".
@@ -110,15 +82,6 @@ if (isCli) {
 
   if (command === 'launch') {
     process.stdout.write(`${JSON.stringify(launchFromText(readFileSync(rest[0], 'utf8')))}\n`);
-  } else if (command === 'relocate') {
-    const text = readFileSync(rest[0], 'utf8');
-    writeFileSync(rest[0], relocatedLaunch(text, rest[1], rest[2]));
-  } else if (command === 'worlds') {
-    const names = worldSaveNames(readdirSync(rest[1]), rest[0]);
-    if (names.length) process.stdout.write(`${names.join('\n')}\n`);
-  } else if (command === 'sides') {
-    const names = worldSideNames(readdirSync(rest[1]), rest[0]);
-    if (names.length) process.stdout.write(`${names.join('\n')}\n`);
   } else if (command === 'updates') {
     const installed = JSON.parse(readFileSync(rest[0], 'utf8'));
     const names = packagesToUpdate(installed, readFileSync(rest[1], 'utf8'));
@@ -132,6 +95,6 @@ if (isCli) {
     }
     process.stdout.write(hash);
   } else {
-    fail('Usage: node plan.mjs launch|relocate|worlds|sides|updates|state|hash');
+    fail('Usage: node plan.mjs launch|updates|state|hash');
   }
 }

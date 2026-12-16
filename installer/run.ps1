@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-  Starts the copied Valheim server and the dashboard on this PC, then keeps the dashboard and the event log
-  plugin in sync with the packages on the public GitHub release. No account is used.
+  Starts the dedicated server and the dashboard on this PC, then keeps the dashboard and the event log plugin
+  in sync with the packages on the public GitHub release. No account is used.
 
 .EXAMPLE
   .\run.ps1
@@ -10,8 +10,8 @@ param(
   # All starts the server and the dashboard, then checks the release. Dashboard is the dashboard's own window.
   [ValidateSet('All', 'Dashboard')]
   [string]$Part = 'All',
-  # Folder this installer created, with the server, the dashboard and plan.mjs.
-  [string]$ServerDir = $PSScriptRoot,
+  # Dedicated server folder. The plugin is installed in its BepInEx\plugins folder.
+  [string]$ServerDir = 'C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated server',
   # Port the dashboard listens on.
   [int]$Port = 3000
 )
@@ -27,14 +27,22 @@ $UpdateIntervalMinutes = 5
 # Seconds to wait before starting the dashboard again after it stops.
 $DashboardRestartSeconds = 5
 
-$Plan = Join-Path $ServerDir 'plan.mjs'
-$DashboardEntry = Join-Path $ServerDir 'dashboard\build\index.js'
-$LogFile = Join-Path $ServerDir 'logs.txt'
-$DashboardLog = Join-Path $ServerDir 'dashboard.log'
-$UpdaterLog = Join-Path $ServerDir 'updater.log'
-$StateFile = Join-Path $ServerDir 'package-state.json'
-$StartScript = Join-Path $ServerDir 'scripts\start-valheim.ps1'
-$ExposeFile = Join-Path $ServerDir 'EXPOSE.txt'
+# The dashboard program lives here. The game server stays in $ServerDir.
+$InstallDir = $PSScriptRoot
+$serverDirFile = Join-Path $InstallDir 'server-dir.txt'
+if ((-not $PSBoundParameters.ContainsKey('ServerDir')) -and (Test-Path $serverDirFile)) {
+  $savedServerDir = [IO.File]::ReadAllText($serverDirFile).Trim()
+  if ($savedServerDir) { $ServerDir = $savedServerDir }
+}
+
+$Plan = Join-Path $InstallDir 'plan.mjs'
+$DashboardEntry = Join-Path $InstallDir 'dashboard\build\index.js'
+$DashboardLog = Join-Path $InstallDir 'dashboard.log'
+$UpdaterLog = Join-Path $InstallDir 'updater.log'
+$StateFile = Join-Path $InstallDir 'package-state.json'
+$StartScript = Join-Path $InstallDir 'scripts\start-valheim.ps1'
+$ExposeFile = Join-Path $InstallDir 'EXPOSE.txt'
+$PluginDll = Join-Path $ServerDir 'BepInEx\plugins\ValheimDashboard.EventLog.dll'
 
 <#
 .SYNOPSIS
@@ -76,11 +84,13 @@ function Get-OnlineCount {
 function Start-DashboardLoop {
   $Host.UI.RawUI.WindowTitle = 'Valheim dashboard'
   $launch = Invoke-Plan @('launch', (Join-Path $ServerDir 'start_headless_server.bat')) | ConvertFrom-Json
-  $env:LOG_FILE = $LogFile
+  if (-not $launch.logFile) { throw "The start file in $ServerDir has no -logFile." }
+  $script:LogFile = $launch.logFile
+  $env:LOG_FILE = $script:LogFile
   $env:PORT = "$Port"
   $env:HOST = '127.0.0.1'
   $env:SERVER_DIR = $ServerDir
-  $env:REPO_ROOT = $ServerDir
+  $env:REPO_ROOT = $InstallDir
   $env:DASHBOARD_PASSWORD = $launch.password
   while ($true) {
     Write-LogLine "Starting the dashboard on http://127.0.0.1:$Port"
@@ -137,7 +147,7 @@ function Install-PluginZip([string]$Zip) {
     & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $StartScript -ProcessId $server.Id
     if ($LASTEXITCODE -ne 0) { throw "Could not stop the game server, exit code $LASTEXITCODE" }
   }
-  Copy-Item $dll (Join-Path $ServerDir 'BepInEx\plugins\ValheimDashboard.EventLog.dll') -Force
+  Copy-Item $dll $PluginDll -Force
   if ($server) {
     & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $StartScript -Part GameServer -ServerDir $ServerDir -LogFile $LogFile
   }
@@ -178,8 +188,8 @@ function Update-Packages {
       $zip = Get-PackageZip $name $asset.browser_download_url $expected $folder
       if ($name -eq 'dashboard.zip') {
         Stop-DashboardProcess
-        if (Test-Path (Join-Path $ServerDir 'dashboard')) { Remove-Item (Join-Path $ServerDir 'dashboard') -Recurse -Force }
-        & tar.exe -xf $zip -C $ServerDir
+        if (Test-Path (Join-Path $InstallDir 'dashboard')) { Remove-Item (Join-Path $InstallDir 'dashboard') -Recurse -Force }
+        & tar.exe -xf $zip -C $InstallDir
         if ($LASTEXITCODE -ne 0) { throw "tar could not unpack $zip, exit code $LASTEXITCODE" }
         $state.dashboard = "$expected".Trim()
         Write-LogLine 'Updated the dashboard package.'
@@ -193,14 +203,16 @@ function Update-Packages {
   }
 }
 
-New-Item -ItemType Directory -Force -Path $ServerDir | Out-Null
-
 if ($Part -eq 'Dashboard') {
   Start-DashboardLoop
   return
 }
 
 if (-not (Test-Path $StartScript)) { throw "Missing $StartScript. Run install.ps1 first." }
+
+$launch = Invoke-Plan @('launch', (Join-Path $ServerDir 'start_headless_server.bat')) | ConvertFrom-Json
+if (-not $launch.logFile) { throw "The start file in $ServerDir has no -logFile." }
+$script:LogFile = $launch.logFile
 
 if (Get-Process -Name 'valheim_server' -ErrorAction SilentlyContinue) {
   Write-Host 'Game server: already running. This does not stop it.'
@@ -215,7 +227,7 @@ if ($dashboardRunning) {
   Write-Host 'Dashboard: already running.'
 } else {
   $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Part Dashboard -ServerDir `"$ServerDir`" -Port $Port"
-  Start-Process -FilePath 'powershell.exe' -ArgumentList $arguments -WorkingDirectory $ServerDir
+  Start-Process -FilePath 'powershell.exe' -ArgumentList $arguments -WorkingDirectory $InstallDir
   Write-Host 'Dashboard: started.'
 }
 

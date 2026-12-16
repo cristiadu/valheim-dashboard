@@ -592,22 +592,22 @@ the plugin inside the game server. These keep that to reviewed code.
 ## Packaged install
 
 `installer/install.ps1`, started with `installer/install.cmd`, is a separate setup from `scripts/start-valheim.ps1`.
-It copies the dedicated server folder to a new location, moves the world named in that folder's
-`start_headless_server.bat`, and installs the event log plugin into the copy's `BepInEx\plugins`. The original
-start file is left as it is. A desktop shortcut runs `run.cmd` in the new folder.
+The dedicated server stays in its Steam folder. The event log plugin is copied to
+`BepInEx\plugins\ValheimDashboard.EventLog.dll` in that folder, which is where the dedicated server loads it.
+The world and `start_headless_server.bat` stay where they are. The dashboard program is installed under
+`%LOCALAPPDATA%\Valheim Dashboard`, and a desktop shortcut runs `run.cmd` there.
 
 ```mermaid
 flowchart TD
+  ci[CI on main] --> release[GitHub release packages]
   zip[ValheimDashboard-Setup.zip] --> install[install.cmd]
-  install --> copy[Copy of the dedicated server]
-  install --> world[World named in the start file]
-  install --> plugin[BepInEx plugins folder]
-  shortcut[Desktop shortcut] --> run[run.cmd]
-  run --> server[Copied server]
+  install --> plugin["BepInEx\\plugins on the dedicated server"]
+  install --> shortcut[Desktop shortcut]
+  shortcut --> run[run.cmd]
+  run --> server[The same dedicated server]
   run --> dash["Dashboard on 127.0.0.1:3000"]
-  run --> packs[Public GitHub release packages]
-  packs --> dash
-  packs --> plugin
+  release --> dash
+  release --> plugin
 ```
 
 The dashboard listens only on this PC. A tunnel pointed at `http://127.0.0.1:3000` is how another device opens it.
