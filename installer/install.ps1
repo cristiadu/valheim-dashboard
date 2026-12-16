@@ -11,6 +11,11 @@ param(
   [string]$ServerDir = 'C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated server',
   # Folder for the dashboard program and the shortcut's script. This is not a second game server.
   [string]$InstallDir = (Join-Path $env:LOCALAPPDATA 'Valheim Dashboard'),
+  # Where the dedicated server keeps the world. The same path this server uses.
+  [string]$SaveDir = 'C:\Valheim Server',
+  # Zip of that server folder, with worlds_local inside it. One zip sitting next to this script is used when this
+  # is left empty. The world is not part of the GitHub package.
+  [string]$ServerZip,
   # When set, no desktop shortcut is created.
   [switch]$NoShortcut
 )
@@ -56,6 +61,40 @@ if (-not (Test-Path $pluginsDir)) { throw "No BepInEx\plugins folder in $ServerD
 $pluginDest = Join-Path $pluginsDir 'ValheimDashboard.EventLog.dll'
 Copy-Item -LiteralPath $PluginDll -Destination $pluginDest -Force
 Write-Host "Installed the event log plugin at $pluginDest"
+
+if (-not $ServerZip) {
+  $beside = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.zip' -File | Where-Object { $_.Name -ne 'ValheimDashboard-Setup.zip' })
+  if ($beside.Count -eq 1) { $ServerZip = $beside[0].FullName }
+}
+if ($ServerZip) {
+  if (-not (Test-Path -LiteralPath $ServerZip)) { throw "No server folder zip at $ServerZip" }
+  $unpacked = Join-Path $env:TEMP ("valheim-server-folder-" + [guid]::NewGuid().ToString('n'))
+  New-Item -ItemType Directory -Force -Path $unpacked | Out-Null
+  try {
+    & tar.exe -xf $ServerZip -C $unpacked
+    if ($LASTEXITCODE -ne 0) { throw "tar could not unpack $ServerZip, exit code $LASTEXITCODE" }
+    $worldRoot = $unpacked
+    if (-not (Test-Path (Join-Path $worldRoot 'worlds_local'))) {
+      $withWorlds = @(Get-ChildItem -LiteralPath $unpacked -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'worlds_local') })
+      if ($withWorlds.Count -ne 1) { throw "The zip has no worlds_local folder, so the world cannot be found." }
+      $worldRoot = $withWorlds[0].FullName
+    }
+    New-Item -ItemType Directory -Force -Path $SaveDir | Out-Null
+    $ErrorActionPreference = 'Continue'
+    & robocopy $worldRoot $SaveDir /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($code -ge 8) { throw "Could not copy the server folder into $SaveDir (robocopy exit $code)." }
+    $world = "$(Invoke-Plan @('world', (Join-Path $SaveDir 'worlds_local')))".Trim()
+    $logFile = Join-Path $SaveDir 'logs.txt'
+    Invoke-Plan @('locate', $startFile, $SaveDir, $logFile, $world) | Out-Null
+    Write-Host "Put the server folder in $SaveDir and selected world $world."
+  } finally {
+    Remove-Item $unpacked -Recurse -Force -ErrorAction SilentlyContinue
+  }
+} else {
+  Write-Host "No server folder zip was next to install.cmd. Put that zip there and run this again to fill $SaveDir."
+}
 
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 $dashboardDest = Join-Path $InstallDir 'dashboard'

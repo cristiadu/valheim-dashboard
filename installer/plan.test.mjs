@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { launchFromText, packagesToUpdate, stateFromSums } from './plan.mjs';
+import { launchFromText, packagesToUpdate, selectedWorld, stateFromSums, withServerLocation } from './plan.mjs';
 
 const launchLine =
   'valheim_server -nographics -savedir "C:\\Valheim Server" -logFile "C:\\Valheim Server\\logs.txt" ' +
@@ -19,6 +19,22 @@ test('reads a log path wrapped in curly quotes', () => {
   const text = 'valheim_server -savedir "C:\\Valheim Server" -logFile “C:\\Valheim Server\\logs.txt” -world "Cotil"';
   assert.equal(launchFromText(text).logFile, 'C:\\Valheim Server\\logs.txt');
   assert.equal(launchFromText(text).world, 'Cotil');
+});
+
+test('chooses the world and ignores its backups', () => {
+  assert.equal(selectedWorld(['Cotil', 'Cotil_backup_auto-20261216-141900']), 'Cotil');
+  assert.equal(selectedWorld(['Cotil.db', 'Cotil.fwl']), 'Cotil');
+  assert.equal(selectedWorld(['Cotil', 'Other']), null);
+});
+
+test('points a dedicated server at the shared save folder and world', () => {
+  const stock = 'valheim_server -nographics -batchmode -name "My server" -port 2456 -world "Dedicated" -password "secret"';
+  const next = withServerLocation(stock, 'C:\\Valheim Server', 'C:\\Valheim Server\\logs.txt', 'Cotil');
+  assert.match(next, /-savedir "C:\\Valheim Server"/);
+  assert.match(next, /-logFile "C:\\Valheim Server\\logs.txt"/);
+  assert.match(next, /-world "Cotil"/);
+  assert.match(next, /-password "secret"/);
+  assert.match(next, /-name "My server"/);
 });
 
 test('updates a package whose hash changed, and one that is not installed yet', () => {

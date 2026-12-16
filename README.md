@@ -23,15 +23,17 @@ first check builds the dashboard once and records the plugin already installed. 
 ## Install the package
 
 The [latest release](https://github.com/cristiadu/valheim-dashboard/releases/latest) has `ValheimDashboard-Setup.zip`.
-Downloading it needs no GitHub account. Unzip it and double-click `install.cmd`. You need
-[Node.js](https://nodejs.org) 26 or newer. CI publishes that zip, plus `dashboard.zip` and `event-log.zip`,
-on each push to `main` that changes the dashboard, its packages, or the plugin
+Downloading it needs no GitHub account. You need [Node.js](https://nodejs.org) 26 or newer, and the Valheim
+dedicated server from Steam. CI publishes that zip, plus `dashboard.zip` and `event-log.zip`, on each push to
+`main` that changes the dashboard, its packages, or the plugin
 ([`.github/workflows/release-packages.yml`](.github/workflows/release-packages.yml)).
 
-The dedicated server stays in `C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated server`. The
-installer copies the event log plugin to `BepInEx\plugins\ValheimDashboard.EventLog.dll` there, which is the
-only folder the dedicated server loads it from. The world and `start_headless_server.bat` stay where they are.
-A shortcut on the desktop starts that server and the dashboard.
+The world is not in that download. Put the zip of the Valheim server folder in the same folder as `install.cmd`,
+then double-click `install.cmd`. The dedicated server stays in
+`C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated server`. The installer copies the event log
+plugin to `BepInEx\plugins\ValheimDashboard.EventLog.dll` there, which is the only folder the dedicated server
+loads it from, and unpacks the server folder into `C:\Valheim Server` with the same files and structure. The
+world in that folder is the one the server starts. A shortcut on the desktop starts that server and the dashboard.
 
 The dashboard listens on this PC at `http://127.0.0.1:3000`. To open it from a phone or another PC, point a
 tunnel at that address. Tools that do that: Cloudflare Tunnel (`cloudflared`), Tailscale, ngrok, and playit.gg.

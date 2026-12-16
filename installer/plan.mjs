@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,6 +29,46 @@ export const launchFromText = (text) => ({
   logFile: flagValue(text, 'logFile'),
   password: flagValue(text, 'password'),
 });
+
+/**
+ * The world to run, from names inside worlds_local. Backup folders are not a world. More than one world has no
+ * single choice.
+ * @param {string[]} entryNames
+ */
+export const selectedWorld = (entryNames) => {
+  const worlds = [
+    ...new Set(
+      entryNames
+        .filter((name) => !/_backup/i.test(name) && !name.startsWith('.'))
+        .map((name) => name.replace(/\.(db|fwl)(\.old)?$/i, ''))
+        .filter(Boolean),
+    ),
+  ];
+  return worlds.length === 1 ? worlds[0] : null;
+};
+
+/**
+ * Points the dedicated server launch line at [savedir], [logFile] and [world]. Other arguments stay as they are.
+ * A launch line that lacks one of those arguments gains it.
+ * @param {string} text
+ * @param {string} savedir
+ * @param {string} logFile
+ * @param {string} world
+ */
+export const withServerLocation = (text, savedir, logFile, world) => {
+  const setFlag = (source, name, value) => {
+    const pattern = new RegExp(`-${name}\\s+(?:"[^"]*"|“[^”]*”|\\S+)`, 'i');
+    if (pattern.test(source)) return source.replace(pattern, `-${name} "${value}"`);
+    return `${source} -${name} "${value}"`;
+  };
+  const newline = text.includes('\r\n') ? '\r\n' : '\n';
+  return text
+    .split(/\r?\n/)
+    .map((line) =>
+      /valheim_server\b/i.test(line) ? setFlag(setFlag(setFlag(line, 'savedir', savedir), 'logFile', logFile), 'world', world) : line,
+    )
+    .join(newline);
+};
 
 /**
  * Parses SHA256SUMS.txt lines of "<hash>  <file>".
@@ -82,6 +122,13 @@ if (isCli) {
 
   if (command === 'launch') {
     process.stdout.write(`${JSON.stringify(launchFromText(readFileSync(rest[0], 'utf8')))}\n`);
+  } else if (command === 'world') {
+    const world = selectedWorld(readdirSync(rest[0]));
+    if (!world) fail(`Could not choose one world in ${rest[0]}`);
+    process.stdout.write(world);
+  } else if (command === 'locate') {
+    const text = readFileSync(rest[0], 'utf8');
+    writeFileSync(rest[0], withServerLocation(text, rest[1], rest[2], rest[3]));
   } else if (command === 'updates') {
     const installed = JSON.parse(readFileSync(rest[0], 'utf8'));
     const names = packagesToUpdate(installed, readFileSync(rest[1], 'utf8'));
@@ -95,6 +142,6 @@ if (isCli) {
     }
     process.stdout.write(hash);
   } else {
-    fail('Usage: node plan.mjs launch|updates|state|hash');
+    fail('Usage: node plan.mjs launch|world|locate|updates|state|hash');
   }
 }
