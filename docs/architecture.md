@@ -589,6 +589,35 @@ the plugin inside the game server. These keep that to reviewed code.
 | Plain origin URL | A token in the URL could end up in `updater.log`, so the run skips. |
 | Commit hashes only | Values from `updater-state.json` reach git only as full commit hashes. |
 
+## Packaged install
+
+`installer/install.ps1`, started with `installer/install.cmd`, is a separate setup from `scripts/start-valheim.ps1`.
+It copies the dedicated server folder to a new location, moves the world named in that folder's
+`start_headless_server.bat`, and installs the event log plugin into the copy's `BepInEx\plugins`. The original
+start file is left as it is. A desktop shortcut runs `run.cmd` in the new folder.
+
+```mermaid
+flowchart TD
+  zip[ValheimDashboard-Setup.zip] --> install[install.cmd]
+  install --> copy[Copy of the dedicated server]
+  install --> world[World named in the start file]
+  install --> plugin[BepInEx plugins folder]
+  shortcut[Desktop shortcut] --> run[run.cmd]
+  run --> server[Copied server]
+  run --> dash["Dashboard on 127.0.0.1:3000"]
+  run --> packs[Public GitHub release packages]
+  packs --> dash
+  packs --> plugin
+```
+
+The dashboard listens only on this PC. A tunnel pointed at `http://127.0.0.1:3000` is how another device opens it.
+Cloudflare Tunnel, Tailscale, ngrok and playit.gg are the usual tools. No account is set up by the installer.
+
+The shortcut checks the latest public release every 5 minutes. `dashboard.zip` and `event-log.zip` are the packages.
+A changed dashboard package replaces the dashboard files and restarts it. A changed plugin package is copied in when
+nobody is online, using the same Ctrl+C stop as the start script. The release is public, so the check uses no token.
+`SHA256SUMS.txt` in the release is the hash each package must match before it is unpacked.
+
 ## Files on the server PC
 
 Every log lives in `C:\Valheim Server`.

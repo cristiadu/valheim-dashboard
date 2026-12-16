@@ -20,6 +20,25 @@ and exit, copies the DLL in, and starts the server again. It only takes a commit
 first check builds the dashboard once and records the plugin already installed. Logs go next to
 `C:\Valheim Server\logs.txt`.
 
+## Install a server copy
+
+The [latest release](https://github.com/cristiadu/valheim-dashboard/releases/latest) has `ValheimDashboard-Setup.zip`.
+Downloading it needs no GitHub account. Unzip it and double-click `install.cmd`. You need
+[Node.js](https://nodejs.org) 26 or newer.
+
+The installer copies the dedicated server to `D:\Valheim Dedicated` (pass `-Destination` for another folder),
+moves the world named in `start_headless_server.bat` into that folder, and copies the event log plugin into
+`BepInEx\plugins`. It leaves the dedicated server's own start file as it was. A shortcut on the desktop starts
+the copied server and the dashboard.
+
+The dashboard listens on this PC at `http://127.0.0.1:3000`. To open it from a phone or another PC, point a
+tunnel at that address. Tools that do that: Cloudflare Tunnel (`cloudflared`), Tailscale, ngrok, and playit.gg.
+Someone who arrives through a tunnel types the Valheim server password.
+
+The shortcut checks the release every 5 minutes. A new `dashboard.zip` restarts the dashboard. A new
+`event-log.zip` is copied into `BepInEx\plugins` when nobody is online. Both downloads are public, so no token
+is used.
+
 ## Share it with friends
 
 Friends open one link and type a password. They install nothing. The first time, make a free account at

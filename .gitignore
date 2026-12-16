@@ -9,6 +9,9 @@ build/
 # Test coverage reports, one folder per test kind in each project
 coverage/
 
+# Zips built for a GitHub release
+/installer/dist/
+
 # Plugin build output (.NET bin and obj folders), for every plugin
 /plugins/*/bin/
 /plugins/*/obj/

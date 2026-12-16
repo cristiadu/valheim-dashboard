@@ -1,0 +1,85 @@
+# Builds the dashboard and the event log plugin, and publishes them on a GitHub release. The packages are public,
+# so an install can download them with no account.
+name: Release packages
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VALHEIM_SERVER_DIR: ${{ github.workspace }}/valheim-server
+      MANAGED_DIR: ${{ github.workspace }}/valheim-server/valheim_server_Data/Managed
+      BEPINEX_PACK_VERSION: 5.4.2360
+      BEPINEX_DIR: ${{ github.workspace }}/bepinex/BepInExPack_Valheim/BepInEx
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.13.0
+          cache: pnpm
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter dashboard build
+      # The plugin compiles against the game's assemblies, which are not in the repository. Anonymous login downloads
+      # the free dedicated server (app 896660).
+      - name: Install Valheim dedicated server
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lib32gcc-s1
+          mkdir -p steamcmd
+          curl -sSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C steamcmd
+          for attempt in 1 2 3; do
+            ./steamcmd/steamcmd.sh +force_install_dir "$VALHEIM_SERVER_DIR" +login anonymous +app_update 896660 validate +quit && break
+            if [ "$attempt" = 3 ]; then
+              exit 1
+            fi
+            sleep 10
+          done
+      - name: Install BepInEx
+        run: |
+          curl -sSL -o bepinex.zip "https://thunderstore.io/package/download/denikson/BepInExPack_Valheim/${BEPINEX_PACK_VERSION}/"
+          unzip -q bepinex.zip -d bepinex
+      - name: Build the plugin
+        run: >-
+          dotnet build plugins/event-log/EventLog.csproj
+          -c Release --nologo
+          -p:ValheimServerDir="$VALHEIM_SERVER_DIR"
+          -p:ManagedDir="$MANAGED_DIR"
+          -p:BepInExDir="$BEPINEX_DIR"
+      - name: Pack
+        run: >-
+          node installer/pack.mjs
+          --dashboard apps/dashboard/build
+          --plugin plugins/event-log/bin/Release/netstandard2.1/ValheimDashboard.EventLog.dll
+          --out installer/dist
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          notes="installer/RELEASE.txt"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" \
+              installer/dist/dashboard.zip \
+              installer/dist/event-log.zip \
+              installer/dist/SHA256SUMS.txt \
+              installer/dist/ValheimDashboard-Setup.zip \
+              --clobber
+          else
+            gh release create "$tag" \
+              installer/dist/dashboard.zip \
+              installer/dist/event-log.zip \
+              installer/dist/SHA256SUMS.txt \
+              installer/dist/ValheimDashboard-Setup.zip \
+              --title "$tag" \
+              --notes-file "$notes"
+          fi

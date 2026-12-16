@@ -1,0 +1,5 @@
+Download ValheimDashboard-Setup.zip. No GitHub account is needed.
+
+Unzip it and double-click install.cmd. It copies the dedicated server, moves the world named in start_headless_server.bat, installs the event log plugin into BepInEx, and puts a shortcut on the desktop.
+
+The shortcut starts the server and the dashboard at http://127.0.0.1:3000 on this PC. To open it from another device, point Cloudflare Tunnel, Tailscale, ngrok, or playit.gg at that address.
