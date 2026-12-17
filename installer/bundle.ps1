@@ -15,6 +15,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+<#
+.SYNOPSIS
+  Hides the console so the package window is the only thing on screen.
+#>
 function Hide-BundleConsole {
   if (-not ('BundleWindow.Native' -as [type])) {
     Add-Type -Namespace BundleWindow -Name Native -MemberDefinition @'
@@ -28,6 +32,10 @@ function Hide-BundleConsole {
   if ($console -ne [IntPtr]::Zero) { [void][BundleWindow.Native]::ShowWindow($console, 0) }
 }
 
+<#
+.SYNOPSIS
+  Builds the zip someone else unzips: setup, readme, and this PC's server folder with the zrok token.
+#>
 function New-HandoffZip([string]$ServerDir, [string]$InstallerZip, [string]$ZrokToken, [string]$OutFile) {
   if (-not $ZrokToken) { throw 'Paste the account token from myzrok.io.' }
   foreach ($path in @($ServerDir, $InstallerZip)) {
@@ -56,6 +64,10 @@ function New-HandoffZip([string]$ServerDir, [string]$InstallerZip, [string]$Zrok
   }
 }
 
+<#
+.SYNOPSIS
+  Asks for the server folder and the zrok token, then writes the handoff zip.
+#>
 function Show-BundleForm([string]$ServerDir, [string]$InstallerZip, [string]$OutFile) {
   $script:bundleInstallerZip = $InstallerZip
   $script:bundleOutFile = $OutFile

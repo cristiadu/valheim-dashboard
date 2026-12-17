@@ -10,6 +10,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+<#
+.SYNOPSIS
+  Hides the console so only the saved-file message is shown.
+#>
 function Hide-ExportConsole {
   if (-not ('ExportWindow.Native' -as [type])) {
     Add-Type -Namespace ExportWindow -Name Native -MemberDefinition @'
