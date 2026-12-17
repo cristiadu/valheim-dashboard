@@ -23,7 +23,7 @@ first check builds the dashboard once and records the plugin already installed. 
 ## Install the package
 
 The [latest release](https://github.com/cristiadu/valheim-dashboard/releases/latest) has `ValheimDashboard-Setup.zip`.
-Downloading it needs no GitHub account. You need [Node.js](https://nodejs.org) 26 or newer. If the Valheim
+Downloading it needs no GitHub account. Setup installs Node.js when this PC does not already have version 26.13 or newer. If the Valheim
 dedicated server tool is not installed, setup opens that install in Steam. If Steam is not on the PC, setup says to install Steam first. CI publishes that zip, plus `dashboard.zip` and `event-log.zip`, on each push to
 `main` that changes the dashboard, its packages, or the plugin
 ([`.github/workflows/release-packages.yml`](.github/workflows/release-packages.yml)).

@@ -41,9 +41,49 @@ function Write-Step([string]$Name) {
 }
 
 function Invoke-Plan([string[]]$Arguments) {
-  $output = & node $Plan @Arguments
+  if (-not $script:NodeExe) { throw 'Node.js is not installed.' }
+  $output = & $script:NodeExe $Plan @Arguments
   if ($LASTEXITCODE -ne 0) { throw "node plan.mjs $($Arguments -join ' ') failed with exit code $LASTEXITCODE" }
   return $output
+}
+
+function Test-NodeVersion([string]$Exe) {
+  if (-not $Exe -or -not (Test-Path -LiteralPath $Exe)) { return $false }
+  $raw = & $Exe -p "process.versions.node"
+  if ($LASTEXITCODE -ne 0 -or -not $raw) { return $false }
+  $parsed = $null
+  return [version]::TryParse("$raw".Trim(), [ref]$parsed) -and $parsed -ge [version]'26.13.0'
+}
+
+function Install-Node {
+  Write-Step 'node'
+  New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+  $bundled = Join-Path $InstallDir 'node\node.exe'
+  if (Test-NodeVersion $bundled) { return $bundled }
+  $onPath = Get-Command node -ErrorAction SilentlyContinue
+  if ($onPath -and (Test-NodeVersion $onPath.Source)) { return $onPath.Source }
+  $archive = Join-Path $env:TEMP "node-v$NodeVersion-win-x64.zip"
+  $url = "https://nodejs.org/dist/v$NodeVersion/node-v$NodeVersion-win-x64.zip"
+  Invoke-WebRequest -Uri $url -OutFile $archive -UseBasicParsing
+  $hash = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($hash -ne $NodeSha256) {
+    Remove-Item $archive -Force -ErrorAction SilentlyContinue
+    throw "The Node.js download has SHA-256 $hash, not the expected hash. Not installing it."
+  }
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $stage = Join-Path $env:TEMP ("node-" + [guid]::NewGuid().ToString('n'))
+  New-Item -ItemType Directory -Force -Path $stage | Out-Null
+  try {
+    [IO.Compression.ZipFile]::ExtractToDirectory($archive, $stage)
+    $dest = Join-Path $InstallDir 'node'
+    if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
+    Copy-Item -LiteralPath (Join-Path $stage "node-v$NodeVersion-win-x64") -Destination $dest -Recurse
+  } finally {
+    Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item $archive -Force -ErrorAction SilentlyContinue
+  }
+  if (-not (Test-Path -LiteralPath $bundled)) { throw 'Node.js did not unpack.' }
+  return $bundled
 }
 
 function Get-InstallerIcon([string]$Name) {
@@ -100,6 +140,8 @@ function Request-DedicatedServer([string]$SteamRoot) {
 }
 
 # Same zrok release scripts/start-valheim.ps1 installs. The hash is of that Windows download.
+$NodeVersion = '26.13.0'
+$NodeSha256 = 'dcc60d59a0746999f99064a01c020445d54d84228c691cdbf25b49ac3b59150a'
 $ZrokVersion = '2.0.9'
 $ZrokSha256 = '2780e799269d92e64da5c5bfda48e76d4464925bdfcb7a11deafb40c6f25ad84'
 $Zrok = Join-Path $env:LOCALAPPDATA 'zrok2\zrok2.exe'
@@ -148,12 +190,10 @@ $steamRoot = Get-SteamRoot
 $foundServer = Find-DedicatedServer $steamRoot
 if ($foundServer) { $ServerDir = $foundServer } else { Request-DedicatedServer $steamRoot }
 
-if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-  throw 'Node.js 26 or newer is required. Install it from https://nodejs.org and run this again.'
-}
 foreach ($required in @($Plan, $DashboardBuild, $PluginDll, (Join-Path $ScriptsDir 'start-valheim.ps1'))) {
   if (-not (Test-Path $required)) { throw "Missing $required. Use the ValheimDashboard-Setup.zip release, or build the dashboard and the plugin first." }
 }
+$script:NodeExe = Install-Node
 
 $LinkName = "$(Invoke-Plan @('link-name', $LinkName))".Trim()
 [Console]::Out.WriteLine("link:$LinkName")

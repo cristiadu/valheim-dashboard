@@ -39,13 +39,19 @@ if (Test-Path $linkFile) {
   if ($savedLink) { $LinkName = $savedLink }
 }
 
+$Node = Join-Path $InstallDir 'node\node.exe'
+if (-not (Test-Path -LiteralPath $Node)) {
+  $onPath = Get-Command node -ErrorAction SilentlyContinue
+  if (-not $onPath) { throw 'Node.js is missing. Run Valheim Dashboard Setup again.' }
+  $Node = $onPath.Source
+}
+
 $Plan = Join-Path $InstallDir 'plan.mjs'
 $DashboardEntry = Join-Path $InstallDir 'dashboard\build\index.js'
 $DashboardLog = Join-Path $InstallDir 'dashboard.log'
 $UpdaterLog = Join-Path $InstallDir 'updater.log'
 $StateFile = Join-Path $InstallDir 'package-state.json'
 $StartScript = Join-Path $InstallDir 'scripts\start-valheim.ps1'
-$ExposeFile = Join-Path $InstallDir 'EXPOSE.txt'
 $PluginDll = Join-Path $ServerDir 'BepInEx\plugins\ValheimDashboard.EventLog.dll'
 
 <#
@@ -58,12 +64,53 @@ function Write-LogLine([string]$Message) {
   Add-Content -Path $UpdaterLog -Value $line
 }
 
+function Enable-VirtualTerminal {
+  if (-not ('ConsoleVT.Native' -as [type])) {
+    Add-Type -Namespace ConsoleVT -Name Native -MemberDefinition @'
+      [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+      public static extern IntPtr GetStdHandle(int nStdHandle);
+      [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+      public static extern bool GetConsoleMode(IntPtr hConsoleHandle, out uint lpMode);
+      [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+      public static extern bool SetConsoleMode(IntPtr hConsoleHandle, uint dwMode);
+'@
+  }
+  $handle = [ConsoleVT.Native]::GetStdHandle(-11)
+  $mode = [uint32]0
+  if (-not [ConsoleVT.Native]::GetConsoleMode($handle, [ref]$mode)) { return $false }
+  return [ConsoleVT.Native]::SetConsoleMode($handle, ($mode -bor 4))
+}
+
+function Format-ConsoleLink([string]$Url) {
+  $esc = [char]27
+  return ($esc + ']8;;' + $Url + $esc + '\' + $esc + '[36m' + $Url + $esc + '[0m' + $esc + ']8;;' + $esc + '\')
+}
+
+function Show-ValheimStatus([string]$LocalUrl, [string]$ShareUrl) {
+  $esc = [char]27
+  if (Enable-VirtualTerminal) {
+    Write-Host ($esc + '[1;38;2;212;168;74mValheim Server' + $esc + '[0m')
+    Write-Host ''
+    Write-Host ('  ' + $esc + '[38;2;168;184;174mOn this PC' + $esc + '[0m  ' + (Format-ConsoleLink $LocalUrl))
+    $friends = if ($ShareUrl) { Format-ConsoleLink $ShareUrl } else { $esc + '[33mnot running' + $esc + '[0m' }
+    Write-Host ('  ' + $esc + '[38;2;168;184;174mFriends   ' + $esc + '[0m  ' + $friends)
+  } else {
+    Write-Host 'Valheim Server' -ForegroundColor Yellow
+    Write-Host ''
+    Write-Host '  On this PC  ' -NoNewline -ForegroundColor DarkGray
+    Write-Host $LocalUrl -ForegroundColor Cyan
+    Write-Host '  Friends     ' -NoNewline -ForegroundColor DarkGray
+    if ($ShareUrl) { Write-Host $ShareUrl -ForegroundColor Cyan } else { Write-Host 'not running' -ForegroundColor Yellow }
+  }
+  Write-Host ''
+}
+
 <#
 .SYNOPSIS
   Runs plan.mjs with [Arguments] and returns its output. [Arguments] are paths and commands, never a password.
 #>
 function Invoke-Plan([string[]]$Arguments) {
-  $output = & node $Plan @Arguments
+  $output = & $Node $Plan @Arguments
   if ($LASTEXITCODE -ne 0) { throw "node plan.mjs $($Arguments -join ' ') failed with exit code $LASTEXITCODE" }
   return $output
 }
@@ -98,7 +145,7 @@ function Start-DashboardLoop {
   $env:DASHBOARD_PASSWORD = $launch.password
   while ($true) {
     Write-LogLine "Starting the dashboard on http://127.0.0.1:$Port"
-    & cmd.exe /c "node `"$DashboardEntry`" >> `"$DashboardLog`" 2>&1"
+    & cmd.exe /c "`"$Node`" `"$DashboardEntry`" >> `"$DashboardLog`" 2>&1"
     Write-LogLine "The dashboard stopped with exit code $LASTEXITCODE. Starting again in $DashboardRestartSeconds seconds."
     Start-Sleep -Seconds $DashboardRestartSeconds
   }
@@ -242,37 +289,26 @@ $launch = Invoke-Plan @('launch', (Join-Path $ServerDir 'start_headless_server.b
 if (-not $launch.logFile) { throw "The start file in $ServerDir has no -logFile." }
 $script:LogFile = $launch.logFile
 
-if (Get-Process -Name 'valheim_server' -ErrorAction SilentlyContinue) {
-  Write-Host 'Game server: already running. This does not stop it.'
-} else {
+if (-not (Get-Process -Name 'valheim_server' -ErrorAction SilentlyContinue)) {
   & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $StartScript -Part GameServer -ServerDir $ServerDir -LogFile $LogFile
-  Write-Host 'Game server: started.'
 }
 
 $dashboardRunning = Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |
   Where-Object { $_.CommandLine -like "*run.ps1*-Part Dashboard*" }
-if ($dashboardRunning) {
-  Write-Host 'Dashboard: already running.'
-} else {
+if (-not $dashboardRunning) {
   $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Part Dashboard -ServerDir `"$ServerDir`" -Port $Port"
   Start-Process -FilePath 'powershell.exe' -ArgumentList $arguments -WorkingDirectory $InstallDir
-  Write-Host 'Dashboard: started.'
 }
 
-if (-not (Test-Path $Zrok)) {
-  Write-Host 'Link: zrok is not installed. Run setup again and paste the account token from myzrok.io.'
-} elseif (Get-Process -Name 'zrok2' -ErrorAction SilentlyContinue) {
-  Write-Host "Link: already running, for https://$LinkName.shares.zrok.io."
-} else {
+$shareUrl = $null
+if ((Test-Path $Zrok) -and -not (Get-Process -Name 'zrok2' -ErrorAction SilentlyContinue)) {
   $linkArguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Part Link -Port $Port"
   Start-Process -FilePath 'powershell.exe' -ArgumentList $linkArguments -WorkingDirectory $InstallDir
-  Write-Host "Link: started, for https://$LinkName.shares.zrok.io."
 }
+if (Test-Path $Zrok) { $shareUrl = "https://$LinkName.shares.zrok.io" }
+Show-ValheimStatus "http://127.0.0.1:$Port" $shareUrl
 
-Write-Host "Dashboard: http://127.0.0.1:$Port"
-if (Test-Path $ExposeFile) { Get-Content -Path $ExposeFile | ForEach-Object { Write-Host $_ } }
-
-$Host.UI.RawUI.WindowTitle = 'Valheim dashboard packages'
+$Host.UI.RawUI.WindowTitle = 'Valheim Server'
 $mutex = New-Object System.Threading.Mutex($false, 'ValheimDashboardPackages')
 $acquired = $false
 try {
@@ -292,7 +328,7 @@ try {
     } catch {
       Write-LogLine "Update failed: $_"
     }
-    Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') Checked the release packages. Next check in $UpdateIntervalMinutes minutes."
+    Add-Content -Path $UpdaterLog -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') Checked the release packages."
     Start-Sleep -Seconds ($UpdateIntervalMinutes * 60)
   }
 } finally {

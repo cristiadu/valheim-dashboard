@@ -12,6 +12,7 @@ namespace ValheimDashboard.Setup
     readonly TextBox zipBox = new TextBox();
     readonly TextBox nameBox = new TextBox();
     readonly Button installButton = new Button();
+    readonly ProgressBar nodeBar = new ProgressBar();
     readonly ProgressBar pluginBar = new ProgressBar();
     readonly ProgressBar dashboardBar = new ProgressBar();
     readonly ProgressBar zrokBar = new ProgressBar();
@@ -29,7 +30,7 @@ namespace ValheimDashboard.Setup
       MaximizeBox = false;
       MinimizeBox = false;
       StartPosition = FormStartPosition.CenterScreen;
-      ClientSize = new Size(520, 460);
+      ClientSize = new Size(520, 560);
       Font = new Font("Segoe UI", 9F);
       var iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "setup.ico");
       if (File.Exists(iconPath))
@@ -83,19 +84,21 @@ namespace ValheimDashboard.Setup
       nameBox.Location = new Point(20, 90);
       nameBox.Size = new Size(480, 23);
       nameBox.TextChanged += RefreshInstall;
-      AddStep(body, "1. Install the plugin", pluginBar, 124);
-      AddStep(body, "2. Install the dashboard", dashboardBar, 176);
-      AddStep(body, "3. Set up zrok", zrokBar, 228);
+      AddStep(body, "1. Install Node.js", nodeBar, 124);
+      AddStep(body, "2. Install the plugin", pluginBar, 176);
+      AddStep(body, "3. Install the dashboard", dashboardBar, 228);
+      AddStep(body, "4. Set up zrok", zrokBar, 280);
       runBox.Text = "Start the server and the dashboard";
       runBox.AutoSize = true;
+      runBox.Checked = true;
       runBox.Enabled = false;
-      runBox.Location = new Point(20, 286);
+      runBox.Location = new Point(20, 338);
       localLink.Text = "http://127.0.0.1:3000";
       localLink.AutoSize = true;
-      localLink.Location = new Point(20, 314);
+      localLink.Location = new Point(20, 366);
       localLink.LinkClicked += (sender, args) => Process.Start(localLink.Text);
       shareLink.AutoSize = true;
-      shareLink.Location = new Point(20, 336);
+      shareLink.Location = new Point(20, 388);
       shareLink.Visible = false;
       shareLink.LinkClicked += (sender, args) => Process.Start(shareLink.Text);
       body.Controls.AddRange(new Control[] { zipBox, browse, nameBox, runBox, localLink, shareLink });
@@ -150,6 +153,7 @@ namespace ValheimDashboard.Setup
       installButton.Enabled = false;
       finishButton.Enabled = false;
       runBox.Enabled = false;
+      nodeBar.Value = 0;
       pluginBar.Value = 0;
       dashboardBar.Value = 0;
       zrokBar.Value = 0;
@@ -197,10 +201,11 @@ namespace ValheimDashboard.Setup
 
     void ApplyStep(string step)
     {
-      if (step == "plugin") pluginBar.Value = 40;
-      else if (step == "dashboard") { pluginBar.Value = 100; dashboardBar.Value = 40; }
-      else if (step == "zrok") { pluginBar.Value = 100; dashboardBar.Value = 100; zrokBar.Value = 40; }
-      else if (step == "done") { pluginBar.Value = 100; dashboardBar.Value = 100; zrokBar.Value = 100; }
+      if (step == "node") nodeBar.Value = 40;
+      else if (step == "plugin") { nodeBar.Value = 100; pluginBar.Value = 40; }
+      else if (step == "dashboard") { nodeBar.Value = 100; pluginBar.Value = 100; dashboardBar.Value = 40; }
+      else if (step == "zrok") { nodeBar.Value = 100; pluginBar.Value = 100; dashboardBar.Value = 100; zrokBar.Value = 40; }
+      else if (step == "done") { nodeBar.Value = 100; pluginBar.Value = 100; dashboardBar.Value = 100; zrokBar.Value = 100; }
     }
 
     void OnError(object sender, DataReceivedEventArgs args)
