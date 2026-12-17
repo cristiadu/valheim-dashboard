@@ -591,16 +591,13 @@ the plugin inside the game server. These keep that to reviewed code.
 
 ## Packaged install
 
-`installer/install.ps1`, started with `installer/install.cmd`, is a separate setup from `scripts/start-valheim.ps1`.
-The dedicated server stays in its Steam folder. The event log plugin is copied to
-`BepInEx\plugins\ValheimDashboard.EventLog.dll` in that folder, which is where the dedicated server loads it.
-The world is not in the GitHub package. The setup window asks for a zip of the Valheim server folder. That zip
-is unpacked to `C:\Valheim Server` with the same files and structure, and the start file is pointed at the world
-in it. The dashboard program is installed under `%LOCALAPPDATA%\Valheim Dashboard`, and a desktop shortcut runs
-`run.cmd` there. Double-clicking `Valheim Dashboard Setup` asks Windows for administrator permission. The
-setup window asks for a link name. The host's zrok account token is a file named `zrok-token.txt` in the
-private server-folder zip, not in the GitHub package. Setup enables that token and deletes the file from
-`C:\Valheim Server`. The shortcut shares `https://<name>.shares.zrok.io`.
+`Valheim Dashboard Setup` is separate from `scripts/start-valheim.ps1`. Double-clicking it asks Windows for administrator permission.
+
+The dedicated server stays in its Steam folder. Setup copies the event log plugin to `BepInEx\plugins\ValheimDashboard.EventLog.dll` there.
+
+The world comes from a zip of the server folder. Setup unpacks it to `C:\Valheim Server` and points the start file at that world. The dashboard goes under `%LOCALAPPDATA%\Valheim Dashboard`. A desktop shortcut runs `run.cmd` and shares `https://<name>.shares.zrok.io`.
+
+The zrok token is `zrok-token.txt` in that private zip. Setup enables it, then deletes the file.
 
 ```mermaid
 flowchart TD
@@ -618,8 +615,7 @@ flowchart TD
   release --> plugin
 ```
 
-The dashboard listens only on this PC. Friends open the zrok link reserved at setup. The account token comes from
-myzrok.io in the private server zip. zrok stores it, and the installer deletes `zrok-token.txt` after enabling.
+The dashboard listens only on this PC. Friends open the zrok link reserved at setup.
 
 The shortcut checks the latest public release every 5 minutes. `dashboard.zip` and `event-log.zip` are the packages.
 A changed dashboard package replaces the dashboard files and restarts it. A changed plugin package is copied in when
