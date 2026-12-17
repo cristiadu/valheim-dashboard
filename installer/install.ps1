@@ -35,11 +35,19 @@ if ($FromRelease) {
   $ScriptsDir = Join-Path $RepoRoot 'scripts'
 }
 
+<#
+.SYNOPSIS
+  Tells the setup window which progress step is running.
+#>
 function Write-Step([string]$Name) {
   [Console]::Out.WriteLine("step:$Name")
   [Console]::Out.Flush()
 }
 
+<#
+.SYNOPSIS
+  Runs plan.mjs. The arguments are paths and commands, never a password.
+#>
 function Invoke-Plan([string[]]$Arguments) {
   if (-not $script:NodeExe) { throw 'Node.js is not installed.' }
   $output = & $script:NodeExe $Plan @Arguments
@@ -47,6 +55,10 @@ function Invoke-Plan([string[]]$Arguments) {
   return $output
 }
 
+<#
+.SYNOPSIS
+  True when [Exe] is Node.js 26.13.0 or newer.
+#>
 function Test-NodeVersion([string]$Exe) {
   if (-not $Exe -or -not (Test-Path -LiteralPath $Exe)) { return $false }
   $raw = & $Exe -p "process.versions.node"
@@ -55,6 +67,10 @@ function Test-NodeVersion([string]$Exe) {
   return [version]::TryParse("$raw".Trim(), [ref]$parsed) -and $parsed -ge [version]'26.13.0'
 }
 
+<#
+.SYNOPSIS
+  Uses a Node.js already on the PC, or downloads the pinned copy into the dashboard folder.
+#>
 function Install-Node {
   Write-Step 'node'
   New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
@@ -86,6 +102,10 @@ function Install-Node {
   return $bundled
 }
 
+<#
+.SYNOPSIS
+  Finds an icon next to the script or in the setup folder.
+#>
 function Get-InstallerIcon([string]$Name) {
   foreach ($path in @((Join-Path $PSScriptRoot $Name), (Join-Path $PSScriptRoot "setup\$Name"))) {
     if (Test-Path -LiteralPath $path) { return $path }
@@ -93,11 +113,18 @@ function Get-InstallerIcon([string]$Name) {
   return $null
 }
 
+<#
+.SYNOPSIS
+  Path of the setup program's icon, when the package includes one.
+#>
 function Get-SetupIconPath {
   Get-InstallerIcon 'setup.ico'
 }
 
-# Explorer's desktop. An elevated setup still has to use this folder, not a different profile path.
+<#
+.SYNOPSIS
+  Desktop folder Explorer is showing, including when setup is running as administrator.
+#>
 function Get-DesktopFolder {
   $raw = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -ErrorAction SilentlyContinue).Desktop
   if ($raw) {
@@ -109,6 +136,10 @@ function Get-DesktopFolder {
   return $folder
 }
 
+<#
+.SYNOPSIS
+  Writes one desktop shortcut and returns its path.
+#>
 function Save-DesktopShortcut($Shell, [string]$Desktop, [string]$Name, [string]$Target, [string]$WorkingDirectory, [string]$Description, [string]$IconPath) {
   $link = Join-Path $Desktop $Name
   $shortcut = $Shell.CreateShortcut($link)
@@ -120,6 +151,10 @@ function Save-DesktopShortcut($Shell, [string]$Desktop, [string]$Name, [string]$
   return $link
 }
 
+<#
+.SYNOPSIS
+  Folder where Steam is installed, or null when Steam is not on this PC.
+#>
 function Get-SteamRoot {
   foreach ($key in @(
     'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam',
@@ -135,6 +170,10 @@ function Get-SteamRoot {
   return $null
 }
 
+<#
+.SYNOPSIS
+  Dedicated server folder that already has a start file, from the usual path or Steam's libraries.
+#>
 function Find-DedicatedServer([string]$SteamRoot) {
   $dirs = @($ServerDir)
   if ($SteamRoot) {
@@ -153,6 +192,10 @@ function Find-DedicatedServer([string]$SteamRoot) {
   return $null
 }
 
+<#
+.SYNOPSIS
+  Opens the Valheim dedicated server install in Steam, or says to install Steam first.
+#>
 function Request-DedicatedServer([string]$SteamRoot) {
   $exe = if ($SteamRoot) { Join-Path $SteamRoot 'steam.exe' } else { $null }
   if (-not $exe -or -not (Test-Path -LiteralPath $exe)) {
@@ -169,12 +212,20 @@ $ZrokVersion = '2.0.9'
 $ZrokSha256 = '2780e799269d92e64da5c5bfda48e76d4464925bdfcb7a11deafb40c6f25ad84'
 $Zrok = Join-Path $env:LOCALAPPDATA 'zrok2\zrok2.exe'
 
+<#
+.SYNOPSIS
+  True when this PC already has a zrok account enabled.
+#>
 function Test-ZrokEnabled {
   # cmd hides zrok's own error text. PowerShell would otherwise stop on it.
   & cmd.exe /c "`"$Zrok`" status >nul 2>&1" | Out-Null
   $LASTEXITCODE -eq 0
 }
 
+<#
+.SYNOPSIS
+  Installs zrok, keeps an account that is already enabled, and reserves the friends' link name.
+#>
 function Install-ZrokShare([string]$Token, [string]$Name) {
   if (-not (Test-Path $Zrok)) {
     $archive = Join-Path $env:TEMP "zrok_$($ZrokVersion)_windows_amd64.tar.gz"

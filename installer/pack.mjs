@@ -23,6 +23,7 @@ const u16 = (n) => {
   bytes.writeUInt16LE(n);
   return bytes;
 };
+/** Four little-endian bytes for a zip header field. */
 const u32 = (n) => {
   const bytes = Buffer.alloc(4);
   bytes.writeUInt32LE(n >>> 0);
@@ -36,6 +37,7 @@ const u32 = (n) => {
 export const zipEntries = (folder) => {
   /** @type {{ path: string, data: Buffer | null }[]} */
   const entries = [];
+  /** Adds [dir] and everything under it to the zip entry list. */
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {
       const full = join(dir, name);
@@ -178,6 +180,7 @@ if (isCli) {
   writeZip(dashboardStage, dashboardZip);
   writeZip(join(out, 'plugin-stage'), pluginZip);
 
+  /** SHA-256 of [file], the hash the updater checks before it unpacks a package. */
   const hash = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
   const sums = `${hash(dashboardZip)}  dashboard.zip\n${hash(pluginZip)}  event-log.zip\n`;
   writeFileSync(join(out, 'SHA256SUMS.txt'), sums);

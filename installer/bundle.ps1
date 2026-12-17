@@ -16,6 +16,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+<#
+.SYNOPSIS
+  Hides the console so the package window is the only thing on screen.
+#>
 function Hide-BundleConsole {
   if (-not ('BundleWindow.Native' -as [type])) {
     Add-Type -Namespace BundleWindow -Name Native -MemberDefinition @'
@@ -29,6 +33,10 @@ function Hide-BundleConsole {
   if ($console -ne [IntPtr]::Zero) { [void][BundleWindow.Native]::ShowWindow($console, 0) }
 }
 
+<#
+.SYNOPSIS
+  Desktop folder Explorer is showing, including when setup is running as administrator.
+#>
 function Get-DesktopFolder {
   $raw = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -ErrorAction SilentlyContinue).Desktop
   if ($raw) {
@@ -40,6 +48,10 @@ function Get-DesktopFolder {
   return $folder
 }
 
+<#
+.SYNOPSIS
+  Downloads ValheimDashboard-Setup.zip from the latest public release.
+#>
 function Get-PublishedSetupZip {
   $dest = Join-Path $env:TEMP 'ValheimDashboard-Setup.zip'
   $url = 'https://github.com/cristiadu/valheim-dashboard/releases/latest/download/ValheimDashboard-Setup.zip'
@@ -48,6 +60,10 @@ function Get-PublishedSetupZip {
   return $dest
 }
 
+<#
+.SYNOPSIS
+  Uses the given setup zip, or downloads the latest public release when none was given.
+#>
 function Resolve-SetupZip([string]$Path) {
   if ($Path) {
     if (-not (Test-Path -LiteralPath $Path)) { throw "Missing $Path" }
@@ -56,6 +72,10 @@ function Resolve-SetupZip([string]$Path) {
   return Get-PublishedSetupZip
 }
 
+<#
+.SYNOPSIS
+  Puts Package Valheim Server on the desktop, pointed at this script.
+#>
 function Install-PackageShortcut {
   $desktop = Get-DesktopFolder
   $shell = New-Object -ComObject WScript.Shell
@@ -69,6 +89,10 @@ function Install-PackageShortcut {
   $shortcut.Save()
 }
 
+<#
+.SYNOPSIS
+  Builds the zip someone else unzips: setup, readme, and this PC's server folder with the zrok token.
+#>
 function New-HandoffZip([string]$ServerDir, [string]$InstallerZip, [string]$ZrokToken, [string]$OutFile) {
   if (-not $ZrokToken) { throw 'Paste the account token from myzrok.io.' }
   $InstallerZip = Resolve-SetupZip $InstallerZip
@@ -96,6 +120,10 @@ function New-HandoffZip([string]$ServerDir, [string]$InstallerZip, [string]$Zrok
   }
 }
 
+<#
+.SYNOPSIS
+  Asks for the server folder and the zrok token, then writes the handoff zip.
+#>
 function Show-BundleForm([string]$ServerDir, [string]$InstallerZip, [string]$OutFile) {
   $script:bundleInstallerZip = $InstallerZip
   $script:bundleOutFile = $OutFile

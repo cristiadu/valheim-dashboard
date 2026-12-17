@@ -64,6 +64,10 @@ function Write-LogLine([string]$Message) {
   Add-Content -Path $UpdaterLog -Value $line
 }
 
+<#
+.SYNOPSIS
+  Turns on color and clickable links in this console. False when Windows will not allow it.
+#>
 function Enable-VirtualTerminal {
   if (-not ('ConsoleVT.Native' -as [type])) {
     Add-Type -Namespace ConsoleVT -Name Native -MemberDefinition @'
@@ -81,11 +85,19 @@ function Enable-VirtualTerminal {
   return [ConsoleVT.Native]::SetConsoleMode($handle, ($mode -bor 4))
 }
 
+<#
+.SYNOPSIS
+  A clickable [Url] for a console that supports links.
+#>
 function Format-ConsoleLink([string]$Url) {
   $esc = [char]27
   return ($esc + ']8;;' + $Url + $esc + '\' + $esc + '[36m' + $Url + $esc + '[0m' + $esc + ']8;;' + $esc + '\')
 }
 
+<#
+.SYNOPSIS
+  Prints the address on this PC and the friends' link.
+#>
 function Show-ValheimStatus([string]$LocalUrl, [string]$ShareUrl) {
   $esc = [char]27
   if (Enable-VirtualTerminal) {

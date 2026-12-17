@@ -56,6 +56,7 @@ export const selectedWorld = (entryNames) => {
  * @param {string} world
  */
 export const withServerLocation = (text, savedir, logFile, world) => {
+  /** Replaces `-<name>` on [source], or adds it when the launch line does not have it. */
   const setFlag = (source, name, value) => {
     const pattern = new RegExp(`-${name}\\s+(?:"[^"]*"|“[^”]*”|\\S+)`, 'i');
     if (pattern.test(source)) return source.replace(pattern, `-${name} "${value}"`);
@@ -129,6 +130,7 @@ const isCli = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToP
 
 if (isCli) {
   const [command, ...rest] = process.argv.slice(2);
+  /** Prints [message] and stops the command. */
   const fail = (message) => {
     process.stderr.write(`${message}\n`);
     process.exit(1);

@@ -24,6 +24,7 @@ namespace ValheimDashboard.Setup
     readonly StringBuilder errors = new StringBuilder();
     Process process;
 
+    /// <summary>Builds the setup window: the server zip, the link name, and one bar for each install step.</summary>
     public SetupForm()
     {
       Text = "Valheim Dashboard Setup";
@@ -116,11 +117,13 @@ namespace ValheimDashboard.Setup
       RefreshInstall(null, EventArgs.Empty);
     }
 
+    /// <summary>A label at [x], [y].</summary>
     static Label LabelAt(string text, int x, int y)
     {
       return new Label { Text = text, AutoSize = true, Location = new Point(x, y) };
     }
 
+    /// <summary>One numbered step: its caption and the bar under it.</summary>
     static void AddStep(Control parent, string caption, ProgressBar bar, int y)
     {
       parent.Controls.Add(new Label { Text = caption, AutoSize = true, Location = new Point(20, y) });
@@ -130,6 +133,7 @@ namespace ValheimDashboard.Setup
       parent.Controls.Add(bar);
     }
 
+    /// <summary>Lets them pick a different server zip than the one beside setup.</summary>
     void BrowseClick(object sender, EventArgs args)
     {
       using (var dialog = new OpenFileDialog())
@@ -145,11 +149,13 @@ namespace ValheimDashboard.Setup
       }
     }
 
+    /// <summary>Install stays off until a real zip and a link name are filled in.</summary>
     void RefreshInstall(object sender, EventArgs args)
     {
       installButton.Enabled = zipBox.Text.Length > 0 && File.Exists(zipBox.Text) && nameBox.Text.Trim().Length > 0;
     }
 
+    /// <summary>Runs install.ps1 and listens for its step and link lines.</summary>
     void InstallClick(object sender, EventArgs args)
     {
       if (!File.Exists(zipBox.Text) || nameBox.Text.Trim().Length == 0) return;
@@ -190,6 +196,7 @@ namespace ValheimDashboard.Setup
       process.BeginErrorReadLine();
     }
 
+    /// <summary>Reads a step or friends-link line from the installer.</summary>
     void OnOutput(object sender, DataReceivedEventArgs args)
     {
       if (args.Data == null) return;
@@ -208,6 +215,7 @@ namespace ValheimDashboard.Setup
       BeginInvoke(new Action(() => ApplyStep(step)));
     }
 
+    /// <summary>Fills the bar for [step] and marks the earlier steps finished.</summary>
     void ApplyStep(string step)
     {
       if (step == "server") serverBar.Value = 40;
@@ -218,11 +226,13 @@ namespace ValheimDashboard.Setup
       else if (step == "done") { serverBar.Value = 100; nodeBar.Value = 100; pluginBar.Value = 100; dashboardBar.Value = 100; zrokBar.Value = 100; }
     }
 
+    /// <summary>Keeps an error line to show if setup stops.</summary>
     void OnError(object sender, DataReceivedEventArgs args)
     {
       if (!string.IsNullOrWhiteSpace(args.Data)) errors.AppendLine(args.Data);
     }
 
+    /// <summary>Enables Finish when setup succeeded, or shows the error and lets them try again.</summary>
     void OnExited(object sender, EventArgs args)
     {
       var code = process.ExitCode;
@@ -242,6 +252,7 @@ namespace ValheimDashboard.Setup
       }));
     }
 
+    /// <summary>Closes setup, and starts Valheim Server when that box is still checked.</summary>
     void FinishClick(object sender, EventArgs args)
     {
       if (runBox.Checked)
@@ -255,6 +266,7 @@ namespace ValheimDashboard.Setup
       Close();
     }
 
+    /// <summary>Stops the installer if the window is closed while it is still running.</summary>
     void OnFormClosing(object sender, FormClosingEventArgs args)
     {
       if (process != null && !process.HasExited)
