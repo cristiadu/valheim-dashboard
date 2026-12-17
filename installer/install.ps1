@@ -190,6 +190,7 @@ if (-not $ServerZip) {
 }
 if (-not $ServerZip) { throw 'Choose the server folder zip. server.zip next to setup is used when it is there.' }
 
+Write-Step 'server'
 $steamRoot = Get-SteamRoot
 $foundServer = Find-DedicatedServer $steamRoot
 if ($foundServer) { $ServerDir = $foundServer } else { Request-DedicatedServer $steamRoot }
