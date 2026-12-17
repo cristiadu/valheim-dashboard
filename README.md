@@ -44,7 +44,7 @@ On this PC the dashboard is [http://127.0.0.1:3000](http://127.0.0.1:3000).
 Friends open [https://cotil-longhouse.shares.zrok.io](https://cotil-longhouse.shares.zrok.io), or the link name chosen in setup.
 Someone who opens the friends link types the Valheim server password.
 
-Double-click `installer/bundle.cmd`, paste the account token from [myzrok.io](https://myzrok.io), and click Create zip. That writes `ValheimDashboard.zip` on the desktop, with `readme.txt`, the setup program, and this PC's server folder. Setup writes the chosen friends link into that readme.
+Package Valheim Server, on this PC's desktop, zips this server folder and the zrok token with the latest public setup program and saves `ValheimDashboard.zip` on the desktop. `installer/bundle.cmd` does the same thing. Setup writes the chosen friends link into that readme.
 
 The shortcut checks the release every 5 minutes. A new `dashboard.zip` restarts the dashboard. A new
 `event-log.zip` is copied into that same `BepInEx\plugins` folder when nobody is online. Both downloads are

@@ -123,6 +123,36 @@ function Get-SetupIconPath {
 
 <#
 .SYNOPSIS
+  Desktop folder Explorer is showing, including when setup is running as administrator.
+#>
+function Get-DesktopFolder {
+  $raw = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -ErrorAction SilentlyContinue).Desktop
+  if ($raw) {
+    $expanded = [Environment]::ExpandEnvironmentVariables([string]$raw)
+    if ($expanded -and (Test-Path -LiteralPath $expanded)) { return $expanded }
+  }
+  $folder = [Environment]::GetFolderPath('Desktop')
+  if (-not $folder) { throw 'Windows did not report a desktop folder.' }
+  return $folder
+}
+
+<#
+.SYNOPSIS
+  Writes one desktop shortcut and returns its path.
+#>
+function Save-DesktopShortcut($Shell, [string]$Desktop, [string]$Name, [string]$Target, [string]$WorkingDirectory, [string]$Description, [string]$IconPath) {
+  $link = Join-Path $Desktop $Name
+  $shortcut = $Shell.CreateShortcut($link)
+  $shortcut.TargetPath = $Target
+  $shortcut.WorkingDirectory = $WorkingDirectory
+  $shortcut.Description = $Description
+  if ($IconPath -and (Test-Path -LiteralPath $IconPath)) { $shortcut.IconLocation = "$IconPath,0" }
+  $shortcut.Save()
+  return $link
+}
+
+<#
+.SYNOPSIS
   Folder where Steam is installed, or null when Steam is not on this PC.
 #>
 function Get-SteamRoot {
@@ -328,25 +358,22 @@ if ($serverIcon) { Copy-Item -LiteralPath $serverIcon (Join-Path $InstallDir 'se
 $exportIcon = Get-InstallerIcon 'export.ico'
 if ($exportIcon) { Copy-Item -LiteralPath $exportIcon (Join-Path $InstallDir 'export.ico') -Force }
 if (-not $NoShortcut) {
-  $desktop = [Environment]::GetFolderPath('Desktop')
+  $desktop = Get-DesktopFolder
   $shell = New-Object -ComObject WScript.Shell
-  $shortcutPath = Join-Path $desktop 'Valheim Server.lnk'
-  $shortcut = $shell.CreateShortcut($shortcutPath)
-  $shortcut.TargetPath = Join-Path $InstallDir 'run.cmd'
-  $shortcut.WorkingDirectory = $InstallDir
-  $shortcut.Description = 'Start the Valheim server, the dashboard, and the friends'' link'
-  $iconForShortcut = if ($serverIcon) { Join-Path $InstallDir 'server.ico' } else { Join-Path $InstallDir 'setup.ico' }
-  if (Test-Path -LiteralPath $iconForShortcut) { $shortcut.IconLocation = "$iconForShortcut,0" }
-  $shortcut.Save()
+  $serverIconPath = Join-Path $InstallDir 'server.ico'
+  if (-not (Test-Path -LiteralPath $serverIconPath)) { $serverIconPath = Join-Path $InstallDir 'setup.ico' }
+  $serverLink = Save-DesktopShortcut $shell $desktop 'Valheim Server.lnk' (Join-Path $InstallDir 'run.cmd') $InstallDir 'Start the Valheim server, the dashboard, and the friends'' link' $serverIconPath
   $oldShortcut = Join-Path $desktop 'Valheim Dashboard.lnk'
   if (Test-Path -LiteralPath $oldShortcut) { Remove-Item -LiteralPath $oldShortcut -Force }
-  $exportShortcut = $shell.CreateShortcut((Join-Path $desktop 'Export Valheim Server.lnk'))
-  $exportShortcut.TargetPath = Join-Path $InstallDir 'export.cmd'
-  $exportShortcut.WorkingDirectory = $InstallDir
-  $exportShortcut.Description = 'Zip this server and its logs'
-  if ($exportIcon) { $exportShortcut.IconLocation = "$(Join-Path $InstallDir 'export.ico'),0" }
-  $exportShortcut.Save()
-  Write-Host "Shortcut: $shortcutPath"
+  $exportLink = Save-DesktopShortcut $shell $desktop 'Export Valheim Server.lnk' (Join-Path $InstallDir 'export.cmd') $InstallDir 'Zip this server and its logs' (Join-Path $InstallDir 'export.ico')
+  Write-Host "Shortcut: $serverLink"
+  Write-Host "Shortcut: $exportLink"
+  $bundleCmd = Join-Path $PSScriptRoot 'bundle.cmd'
+  $packageIcon = Get-InstallerIcon 'package.ico'
+  if ((Test-Path -LiteralPath $bundleCmd) -and $packageIcon) {
+    $packageLink = Save-DesktopShortcut $shell $desktop 'Package Valheim Server.lnk' $bundleCmd $PSScriptRoot 'Zip this server, the zrok token, and the published setup' $packageIcon
+    Write-Host "Shortcut: $packageLink"
+  }
 }
 
 Write-Host "Dashboard installed in $InstallDir. It listens on this PC only. See readme.txt there."
