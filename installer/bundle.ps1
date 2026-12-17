@@ -1,16 +1,17 @@
 <#
 .SYNOPSIS
-  Zips this PC's Valheim server folder, your zrok token, and the setup program into one file to hand to someone.
+  Zips this PC's Valheim server folder, your zrok token, and the published setup program into one file to hand to someone.
 
 .EXAMPLE
-  Double-click bundle.cmd. Paste the account token from myzrok.io, then click Create zip.
+  Double-click bundle.cmd, or Package Valheim Server on the desktop. Paste the account token from myzrok.io, then click Create zip.
 #>
 param(
   [string]$ServerDir = 'C:\Valheim Server',
-  [string]$InstallerZip = (Join-Path $PSScriptRoot 'dist\ValheimDashboard-Setup.zip'),
+  # A local setup zip. When omitted, the latest public GitHub release is downloaded.
+  [string]$InstallerZip,
   [string]$TokenFile,
   [string]$ZrokToken,
-  [string]$OutFile = (Join-Path ([Environment]::GetFolderPath('Desktop')) 'ValheimDashboard.zip')
+  [string]$OutFile
 )
 
 $ErrorActionPreference = 'Stop'
@@ -28,11 +29,50 @@ function Hide-BundleConsole {
   if ($console -ne [IntPtr]::Zero) { [void][BundleWindow.Native]::ShowWindow($console, 0) }
 }
 
+function Get-DesktopFolder {
+  $raw = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -ErrorAction SilentlyContinue).Desktop
+  if ($raw) {
+    $expanded = [Environment]::ExpandEnvironmentVariables([string]$raw)
+    if ($expanded -and (Test-Path -LiteralPath $expanded)) { return $expanded }
+  }
+  $folder = [Environment]::GetFolderPath('Desktop')
+  if (-not $folder) { throw 'Windows did not report a desktop folder.' }
+  return $folder
+}
+
+function Get-PublishedSetupZip {
+  $dest = Join-Path $env:TEMP 'ValheimDashboard-Setup.zip'
+  $url = 'https://github.com/cristiadu/valheim-dashboard/releases/latest/download/ValheimDashboard-Setup.zip'
+  Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing
+  if (-not (Test-Path -LiteralPath $dest)) { throw 'Could not download the setup program from the latest release.' }
+  return $dest
+}
+
+function Resolve-SetupZip([string]$Path) {
+  if ($Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { throw "Missing $Path" }
+    return $Path
+  }
+  return Get-PublishedSetupZip
+}
+
+function Install-PackageShortcut {
+  $desktop = Get-DesktopFolder
+  $shell = New-Object -ComObject WScript.Shell
+  $link = Join-Path $desktop 'Package Valheim Server.lnk'
+  $shortcut = $shell.CreateShortcut($link)
+  $shortcut.TargetPath = Join-Path $PSScriptRoot 'bundle.cmd'
+  $shortcut.WorkingDirectory = $PSScriptRoot
+  $shortcut.Description = 'Zip this server, the zrok token, and the published setup'
+  $icon = Join-Path $PSScriptRoot 'setup\package.ico'
+  if (Test-Path -LiteralPath $icon) { $shortcut.IconLocation = "$icon,0" }
+  $shortcut.Save()
+}
+
 function New-HandoffZip([string]$ServerDir, [string]$InstallerZip, [string]$ZrokToken, [string]$OutFile) {
   if (-not $ZrokToken) { throw 'Paste the account token from myzrok.io.' }
-  foreach ($path in @($ServerDir, $InstallerZip)) {
-    if (-not (Test-Path -LiteralPath $path)) { throw "Missing $path" }
-  }
+  $InstallerZip = Resolve-SetupZip $InstallerZip
+  if (-not (Test-Path -LiteralPath $ServerDir)) { throw "Missing $ServerDir" }
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   $stage = Join-Path $env:TEMP ("valheim-bundle-" + [guid]::NewGuid().ToString('n'))
   $serverCopy = Join-Path $stage 'server'
@@ -140,7 +180,7 @@ function Show-BundleForm([string]$ServerDir, [string]$InstallerZip, [string]$Out
   $openSite.AutoSize = $true
   $openSite.Location = New-Object System.Drawing.Point(388, 100)
   $hint = New-Object System.Windows.Forms.Label
-  $hint.Text = "Paste one line from myzrok.io. The zip is saved on your desktop as ValheimDashboard.zip."
+  $hint.Text = "Paste one line from myzrok.io. Create zip downloads the latest public setup and saves ValheimDashboard.zip on your desktop."
   $hint.Location = New-Object System.Drawing.Point(20, 128)
   $hint.Size = New-Object System.Drawing.Size(480, 36)
   $body.Controls.AddRange(@($serverLabel, $serverBox, $browse, $tokenLabel, $tokenBox, $openSite, $hint))
@@ -190,6 +230,9 @@ function Show-BundleForm([string]$ServerDir, [string]$InstallerZip, [string]$Out
   if ($answer -ne [System.Windows.Forms.DialogResult]::OK) { return $false }
   return $true
 }
+
+if (-not $OutFile) { $OutFile = Join-Path (Get-DesktopFolder) 'ValheimDashboard.zip' }
+Install-PackageShortcut
 
 if (-not $ZrokToken -and -not $TokenFile) {
   $besideServer = Join-Path $ServerDir 'zrok-token.txt'
