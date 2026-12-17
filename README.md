@@ -38,7 +38,7 @@ server stays in `C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated
 the event log plugin to `BepInEx\plugins\ValheimDashboard.EventLog.dll` there, which is the only folder the
 dedicated server loads it from, and unpacks the server folder into `C:\Valheim Server` with the same files and
 structure. The world in that folder is the one the server starts. A shortcut on the desktop starts that server,
-the dashboard, and the zrok link.
+the dashboard, and the zrok link. Export Valheim Server, also on the desktop, zips that server folder and the dashboard logs.
 
 The dashboard listens on this PC at `http://127.0.0.1:3000`. Friends open `https://cotil-longhouse.shares.zrok.io`
 (or the link name chosen in setup). Someone who arrives through zrok types the Valheim server password.

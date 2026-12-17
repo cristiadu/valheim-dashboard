@@ -152,7 +152,7 @@ if (isCli) {
   cpSync(dashboardBuild, join(dashboardStage, 'dashboard', 'build'), { recursive: true });
 
   /** Files the running install keeps, copied into both the setup zip and the dashboard package. */
-  const shared = ['run.ps1', 'run.cmd', 'plan.mjs', 'EXPOSE.txt'];
+  const shared = ['run.ps1', 'run.cmd', 'plan.mjs', 'EXPOSE.txt', 'export.ps1', 'export.cmd'];
   for (const name of shared) {
     cpSync(join(root, 'installer', name), join(stage, name));
     cpSync(join(root, 'installer', name), join(dashboardStage, name));
@@ -168,6 +168,8 @@ if (isCli) {
   });
   cpSync(join(root, 'installer', 'setup', 'bin', 'Release', 'net472', 'Valheim Dashboard Setup.exe'), join(stage, 'Valheim Dashboard Setup.exe'));
   cpSync(join(root, 'installer', 'setup', 'setup.ico'), join(stage, 'setup.ico'));
+  cpSync(join(root, 'installer', 'setup', 'server.ico'), join(stage, 'server.ico'));
+  cpSync(join(root, 'installer', 'setup', 'export.ico'), join(stage, 'export.ico'));
   cpSync(pluginDll, join(stage, 'plugin', 'ValheimDashboard.EventLog.dll'));
   cpSync(pluginDll, join(out, 'plugin-stage', 'ValheimDashboard.EventLog.dll'));
 

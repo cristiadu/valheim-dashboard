@@ -1,21 +1,10 @@
 # Builds the dashboard and the event log plugin, and publishes them on a GitHub release. The packages are public,
-# so an install can download them with no account. A push to main that changes those packages publishes again.
+# so an install can download them with no account. Every push to main publishes the installer again.
 name: Release packages
 
 on:
   push:
     branches: [main]
-    paths:
-      - 'apps/dashboard/**'
-      - 'packages/**'
-      - 'plugins/event-log/**'
-      - 'installer/**'
-      - 'scripts/start-valheim.ps1'
-      - 'scripts/start-valheim.cmd'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
-      - '.github/workflows/release-packages.yml'
   workflow_dispatch:
 
 permissions:

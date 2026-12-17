@@ -243,7 +243,7 @@ Copy-Item -Path (Join-Path $DashboardBuild '*') -Destination (Join-Path $dashboa
 if ($FromRelease -and (Test-Path (Join-Path $PSScriptRoot 'dashboard\node_modules'))) {
   Copy-Item (Join-Path $PSScriptRoot 'dashboard\node_modules') (Join-Path $dashboardDest 'node_modules') -Recurse -Force
 }
-foreach ($name in @('run.ps1', 'run.cmd', 'plan.mjs', 'EXPOSE.txt')) {
+foreach ($name in @('run.ps1', 'run.cmd', 'plan.mjs', 'EXPOSE.txt', 'export.ps1', 'export.cmd')) {
   Copy-Item (Join-Path $PSScriptRoot $name) (Join-Path $InstallDir $name) -Force
 }
 $destScripts = Join-Path $InstallDir 'scripts'
@@ -272,6 +272,8 @@ $iconPath = Get-SetupIconPath
 if ($iconPath) { Copy-Item -LiteralPath $iconPath (Join-Path $InstallDir 'setup.ico') -Force }
 $serverIcon = Get-InstallerIcon 'server.ico'
 if ($serverIcon) { Copy-Item -LiteralPath $serverIcon (Join-Path $InstallDir 'server.ico') -Force }
+$exportIcon = Get-InstallerIcon 'export.ico'
+if ($exportIcon) { Copy-Item -LiteralPath $exportIcon (Join-Path $InstallDir 'export.ico') -Force }
 if (-not $NoShortcut) {
   $desktop = [Environment]::GetFolderPath('Desktop')
   $shell = New-Object -ComObject WScript.Shell
@@ -285,6 +287,12 @@ if (-not $NoShortcut) {
   $shortcut.Save()
   $oldShortcut = Join-Path $desktop 'Valheim Dashboard.lnk'
   if (Test-Path -LiteralPath $oldShortcut) { Remove-Item -LiteralPath $oldShortcut -Force }
+  $exportShortcut = $shell.CreateShortcut((Join-Path $desktop 'Export Valheim Server.lnk'))
+  $exportShortcut.TargetPath = Join-Path $InstallDir 'export.cmd'
+  $exportShortcut.WorkingDirectory = $InstallDir
+  $exportShortcut.Description = 'Zip this server and its logs'
+  if ($exportIcon) { $exportShortcut.IconLocation = "$(Join-Path $InstallDir 'export.ico'),0" }
+  $exportShortcut.Save()
   Write-Host "Shortcut: $shortcutPath"
 }
 
