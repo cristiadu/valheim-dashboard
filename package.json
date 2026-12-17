@@ -6,7 +6,7 @@
     "check": "pnpm -r --if-present run check",
     "lint": "pnpm -r --if-present run lint",
     "test": "pnpm -r --if-present run test",
-    "test:installer": "node --test installer/plan.test.mjs installer/pack.test.mjs",
+    "test:installer": "node --test installer/plan.test.mjs installer/pack.test.mjs installer/icons.test.mjs",
     "coverage": "pnpm -r --if-present run coverage",
     "build": "pnpm -r --if-present run build"
   }
