@@ -152,7 +152,7 @@ if (isCli) {
   cpSync(dashboardBuild, join(dashboardStage, 'dashboard', 'build'), { recursive: true });
 
   /** Files the running install keeps, copied into both the setup zip and the dashboard package. */
-  const shared = ['run.ps1', 'run.cmd', 'plan.mjs', 'EXPOSE.txt', 'export.ps1', 'export.cmd'];
+  const shared = ['run.ps1', 'run.cmd', 'plan.mjs', 'readme.txt', 'export.ps1', 'export.cmd'];
   for (const name of shared) {
     cpSync(join(root, 'installer', name), join(stage, name));
     cpSync(join(root, 'installer', name), join(dashboardStage, name));

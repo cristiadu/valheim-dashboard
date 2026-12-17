@@ -31,7 +31,7 @@ dedicated server tool is not installed, setup opens that install in Steam. If St
 The world is not in that download. Before you zip the server folder for someone else, put your zrok account
 token in a file named `zrok-token.txt` in that folder, one line and nothing else. That zip is the one you hand
 over. The public GitHub download does not contain the token. Double-click `Valheim Dashboard Setup`. Windows
-asks for administrator permission, then the setup window asks for the server folder zip and a friends' link
+asks for administrator permission, then the setup window uses `server.zip` from that same folder. Browse to choose a different zip. It also asks for a friends' link
 name. It reads `zrok-token.txt` from that zip. When zrok is already enabled, that account stays. The first time, it enables the token from the file, then removes the file from `C:\Valheim Server`.
 The dedicated
 server stays in `C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated server`. The installer copies

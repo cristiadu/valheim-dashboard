@@ -1,4 +1,0 @@
-The dashboard listens on this PC at http://127.0.0.1:3000.
-
-The shortcut also shares it with zrok. Friends open the link reserved during setup, such as
-https://cotil-longhouse.shares.zrok.io, and type the Valheim server password. The first visit shows zrok's notice.

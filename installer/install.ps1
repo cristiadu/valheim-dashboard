@@ -184,7 +184,11 @@ trap {
   exit 1
 }
 
-if (-not $ServerZip) { throw 'Open Valheim Dashboard Setup.exe and choose the server folder zip.' }
+if (-not $ServerZip) {
+  $beside = Join-Path $PSScriptRoot 'server.zip'
+  if (Test-Path -LiteralPath $beside) { $ServerZip = $beside }
+}
+if (-not $ServerZip) { throw 'Choose the server folder zip. server.zip next to setup is used when it is there.' }
 
 $steamRoot = Get-SteamRoot
 $foundServer = Find-DedicatedServer $steamRoot
@@ -243,7 +247,7 @@ Copy-Item -Path (Join-Path $DashboardBuild '*') -Destination (Join-Path $dashboa
 if ($FromRelease -and (Test-Path (Join-Path $PSScriptRoot 'dashboard\node_modules'))) {
   Copy-Item (Join-Path $PSScriptRoot 'dashboard\node_modules') (Join-Path $dashboardDest 'node_modules') -Recurse -Force
 }
-foreach ($name in @('run.ps1', 'run.cmd', 'plan.mjs', 'EXPOSE.txt', 'export.ps1', 'export.cmd')) {
+foreach ($name in @('run.ps1', 'run.cmd', 'plan.mjs', 'readme.txt', 'export.ps1', 'export.cmd')) {
   Copy-Item (Join-Path $PSScriptRoot $name) (Join-Path $InstallDir $name) -Force
 }
 $destScripts = Join-Path $InstallDir 'scripts'
@@ -296,5 +300,5 @@ if (-not $NoShortcut) {
   Write-Host "Shortcut: $shortcutPath"
 }
 
-Write-Host "Dashboard installed in $InstallDir. It listens on this PC only. See EXPOSE.txt there for ways to share it."
+Write-Host "Dashboard installed in $InstallDir. It listens on this PC only. See readme.txt there."
 Write-Step 'done'

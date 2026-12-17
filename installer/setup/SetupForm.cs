@@ -108,6 +108,10 @@ namespace ValheimDashboard.Setup
       Controls.Add(footer);
       AcceptButton = installButton;
       FormClosing += OnFormClosing;
+
+      var beside = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "server.zip");
+      if (File.Exists(beside)) zipBox.Text = beside;
+      RefreshInstall(null, EventArgs.Empty);
     }
 
     static Label LabelAt(string text, int x, int y)
@@ -131,8 +135,10 @@ namespace ValheimDashboard.Setup
         dialog.Filter = "Zip files (*.zip)|*.zip";
         dialog.Title = "Valheim server folder";
         dialog.CheckFileExists = true;
+        var currentDir = Path.GetDirectoryName(zipBox.Text);
         var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-        if (Directory.Exists(downloads)) dialog.InitialDirectory = downloads;
+        if (!string.IsNullOrEmpty(currentDir) && Directory.Exists(currentDir)) dialog.InitialDirectory = currentDir;
+        else if (Directory.Exists(downloads)) dialog.InitialDirectory = downloads;
         if (dialog.ShowDialog(this) == DialogResult.OK) zipBox.Text = dialog.FileName;
       }
     }

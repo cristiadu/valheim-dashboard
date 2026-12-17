@@ -39,6 +39,7 @@ function New-HandoffZip([string]$ServerDir, [string]$InstallerZip, [string]$Zrok
   New-Item -ItemType Directory -Force -Path $serverCopy | Out-Null
   try {
     [IO.Compression.ZipFile]::ExtractToDirectory($InstallerZip, $stage)
+    Copy-Item (Join-Path $PSScriptRoot 'readme.txt') (Join-Path $stage 'readme.txt') -Force
     & robocopy $ServerDir $serverCopy /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "Could not copy $ServerDir (robocopy $LASTEXITCODE)." }
     $global:LASTEXITCODE = 0
