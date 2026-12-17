@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateRawSync } from 'node:zlib';
@@ -133,11 +133,30 @@ export const writeZip = (folder, file) => {
   writeFileSync(file, Buffer.concat([...locals, centralDir, end]));
 };
 
+/** Files from BepInExPack_Valheim that the Windows dedicated server needs beside valheim_server.exe. */
+export const BEPINEX_RUNTIME = ['BepInEx', 'winhttp.dll', 'doorstop_config.ini'];
+
+/**
+ * Copies the Windows BepInEx runtime from an unpacked BepInExPack_Valheim folder into [dest].
+ * The pack has no plugins folder. Setup creates that and copies the event log plugin into it.
+ * @param {string} packDir
+ * @param {string} dest
+ */
+export const stageBepInEx = (packDir, dest) => {
+  mkdirSync(dest, { recursive: true });
+  for (const name of BEPINEX_RUNTIME) {
+    const from = join(packDir, name);
+    if (!existsSync(from)) throw new Error(`BepInEx pack is missing ${name}`);
+    cpSync(from, join(dest, name), { recursive: true });
+  }
+};
+
 const isCli = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
 
 if (isCli) {
   const dashboardBuild = value('--dashboard');
   const pluginDll = value('--plugin');
+  const bepinexPack = value('--bepinex');
   const out = value('--out');
 
   rmSync(out, { recursive: true, force: true });
@@ -174,6 +193,7 @@ if (isCli) {
   cpSync(join(root, 'installer', 'setup', 'export.ico'), join(stage, 'export.ico'));
   cpSync(pluginDll, join(stage, 'plugin', 'ValheimDashboard.EventLog.dll'));
   cpSync(pluginDll, join(out, 'plugin-stage', 'ValheimDashboard.EventLog.dll'));
+  stageBepInEx(bepinexPack, join(stage, 'bepinex'));
 
   const dashboardZip = join(out, 'dashboard.zip');
   const pluginZip = join(out, 'event-log.zip');

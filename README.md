@@ -34,9 +34,9 @@ over. The public GitHub download does not contain the token. Double-click `Valhe
 asks for administrator permission, then the setup window uses `server.zip` from that same folder. Browse to choose a different zip. It also asks for a friends' link
 name. It reads `zrok-token.txt` from that zip. When zrok is already enabled, that account stays. The first time, it enables the token from the file, then removes the file from `C:\Valheim Server`.
 The dedicated
-server stays in `C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated server`. The installer copies
-the event log plugin to `BepInEx\plugins\ValheimDashboard.EventLog.dll` there, which is the only folder the
-dedicated server loads it from, and unpacks the server folder into `C:\Valheim Server` with the same files and
+server stays in `C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated server`. When that folder has no
+BepInEx, setup installs it there, then copies the event log plugin to `BepInEx\plugins\ValheimDashboard.EventLog.dll`,
+which is the only folder the dedicated server loads it from. Setup unpacks the server folder into `C:\Valheim Server` with the same files and
 structure. The world in that folder is the one the server starts. A shortcut on the desktop starts that server,
 the dashboard, and the zrok link. Export Valheim Server, also on the desktop, zips that server folder and the dashboard logs.
 

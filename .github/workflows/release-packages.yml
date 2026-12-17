@@ -61,6 +61,7 @@ jobs:
           node installer/pack.mjs
           --dashboard apps/dashboard/build
           --plugin plugins/event-log/bin/Release/netstandard2.1/ValheimDashboard.EventLog.dll
+          --bepinex bepinex/BepInExPack_Valheim
           --out installer/dist
       - name: Publish
         env:

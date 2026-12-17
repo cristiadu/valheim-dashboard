@@ -35,6 +35,10 @@ if ($FromRelease) {
   $ScriptsDir = Join-Path $RepoRoot 'scripts'
 }
 
+# Unpacked BepInExPack_Valheim runtime. The release zip has it. A checkout uses BepInEx already on the server.
+$BepInExBundle = Join-Path $PSScriptRoot 'bepinex'
+if (-not (Test-Path -LiteralPath (Join-Path $BepInExBundle 'winhttp.dll'))) { $BepInExBundle = $null }
+
 <#
 .SYNOPSIS
   Tells the setup window which progress step is running.
@@ -214,12 +218,42 @@ $Zrok = Join-Path $env:LOCALAPPDATA 'zrok2\zrok2.exe'
 
 <#
 .SYNOPSIS
-  True when this PC already has a zrok account enabled.
+  True when this PC has a zrok environment. status exits 0 before enable and only says to run enable.
 #>
 function Test-ZrokEnabled {
   # cmd hides zrok's own error text. PowerShell would otherwise stop on it.
-  & cmd.exe /c "`"$Zrok`" status >nul 2>&1" | Out-Null
-  $LASTEXITCODE -eq 0
+  $output = & cmd.exe /c "`"$Zrok`" status 2>&1"
+  $file = Join-Path $env:TEMP ("zrok-status-" + [guid]::NewGuid().ToString('n') + '.txt')
+  [IO.File]::WriteAllText($file, ($output | Out-String), [Text.UTF8Encoding]::new($false))
+  try {
+    $answer = "$(Invoke-Plan @('zrok-enabled', $file))".Trim()
+  } finally {
+    Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+  }
+  return $answer -eq 'yes'
+}
+
+<#
+.SYNOPSIS
+  Installs the bundled BepInEx into the dedicated server when that server has no plugins folder.
+#>
+function Install-BundledBepInEx([string]$Destination) {
+  $pluginsDir = Join-Path $Destination 'BepInEx\plugins'
+  if (Test-Path -LiteralPath $pluginsDir) { return }
+  if (-not $BepInExBundle) {
+    throw "No BepInEx in $Destination. Use the ValheimDashboard-Setup.zip release, which installs it."
+  }
+  foreach ($name in @('winhttp.dll', 'doorstop_config.ini', 'BepInEx\core\BepInEx.dll')) {
+    $path = Join-Path $BepInExBundle $name
+    if (-not (Test-Path -LiteralPath $path)) { throw "The BepInEx package is missing $name." }
+  }
+  $destBep = Join-Path $Destination 'BepInEx'
+  if (Test-Path -LiteralPath $destBep) { Remove-Item -LiteralPath $destBep -Recurse -Force }
+  Copy-Item -LiteralPath (Join-Path $BepInExBundle 'BepInEx') -Destination $destBep -Recurse -Force
+  Copy-Item -LiteralPath (Join-Path $BepInExBundle 'winhttp.dll') -Destination (Join-Path $Destination 'winhttp.dll') -Force
+  Copy-Item -LiteralPath (Join-Path $BepInExBundle 'doorstop_config.ini') -Destination (Join-Path $Destination 'doorstop_config.ini') -Force
+  New-Item -ItemType Directory -Force -Path $pluginsDir | Out-Null
+  Write-Host "Installed BepInEx in $Destination"
 }
 
 <#
@@ -243,9 +277,11 @@ function Install-ZrokShare([string]$Token, [string]$Name) {
   } elseif (-not $Token) {
     throw 'The server folder zip needs zrok-token.txt. That file is only required the first time zrok is set up.'
   } else {
-    & cmd.exe /c "`"$Zrok`" enable $Token --headless --description `"Valheim dashboard`" >nul 2>&1" | Out-Null
-    if ($LASTEXITCODE -ne 0 -and -not (Test-ZrokEnabled)) {
-      throw 'zrok did not accept the account token in zrok-token.txt.'
+    $enableOutput = & cmd.exe /c "`"$Zrok`" enable `"$Token`" --headless --description `"Valheim dashboard`" 2>&1"
+    $enableCode = $LASTEXITCODE
+    if ($enableCode -ne 0 -or -not (Test-ZrokEnabled)) {
+      $detail = (($enableOutput | Out-String).Replace($Token, '')).Trim()
+      throw "zrok did not accept the account token in zrok-token.txt. $detail"
     }
   }
   # Keeping the name fails when this account already has it, and that name is the one the link uses.
@@ -280,9 +316,9 @@ $LinkName = "$(Invoke-Plan @('link-name', $LinkName))".Trim()
 
 Write-Step 'plugin'
 $startFile = Join-Path $ServerDir 'start_headless_server.bat'
-$pluginsDir = Join-Path $ServerDir 'BepInEx\plugins'
 if (-not (Test-Path $startFile)) { throw "No start_headless_server.bat in $ServerDir" }
-if (-not (Test-Path $pluginsDir)) { throw "No BepInEx\plugins folder in $ServerDir. The dedicated server cannot load the plugin without it." }
+Install-BundledBepInEx $ServerDir
+$pluginsDir = Join-Path $ServerDir 'BepInEx\plugins'
 $pluginDest = Join-Path $pluginsDir 'ValheimDashboard.EventLog.dll'
 Copy-Item -LiteralPath $PluginDll -Destination $pluginDest -Force
 Write-Host "Installed the event log plugin at $pluginDest"
