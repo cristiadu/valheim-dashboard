@@ -184,6 +184,61 @@ function Show-SetupForm {
   return $script:chosenZip
 }
 
+<#
+.SYNOPSIS
+  Tells the person setup finished and gives them a link to the dashboard on this PC.
+#>
+function Show-InstalledForm([string]$Folder) {
+  Add-Type -AssemblyName System.Windows.Forms
+  Add-Type -AssemblyName System.Drawing
+  $script:dashboardInstallDir = $Folder
+  $url = 'http://127.0.0.1:3000'
+
+  $form = New-Object System.Windows.Forms.Form
+  $form.Text = 'Valheim Dashboard Setup'
+  $form.FormBorderStyle = 'FixedDialog'
+  $form.MaximizeBox = $false
+  $form.MinimizeBox = $false
+  $form.StartPosition = 'CenterScreen'
+  $form.ClientSize = New-Object System.Drawing.Size(440, 150)
+  $form.Font = New-Object System.Drawing.Font('Segoe UI', 9)
+
+  $done = New-Object System.Windows.Forms.Label
+  $done.Text = "Installed. The Valheim Dashboard shortcut is on the desktop.`r`nOpen the dashboard on this PC:"
+  $done.Location = New-Object System.Drawing.Point(20, 16)
+  $done.Size = New-Object System.Drawing.Size(400, 40)
+
+  $link = New-Object System.Windows.Forms.LinkLabel
+  $link.Text = $url
+  $link.AutoSize = $true
+  $link.Location = New-Object System.Drawing.Point(20, 68)
+  $link.Add_LinkClicked({
+    $address = 'http://127.0.0.1:3000'
+    $listening = $false
+    try {
+      $tcp = New-Object System.Net.Sockets.TcpClient
+      $tcp.Connect('127.0.0.1', 3000)
+      $listening = $true
+      $tcp.Close()
+    } catch {
+      $listening = $false
+    }
+    if (-not $listening) {
+      Start-Process -FilePath (Join-Path $script:dashboardInstallDir 'run.cmd') -WorkingDirectory $script:dashboardInstallDir
+    }
+    Start-Process $address
+  })
+
+  $close = New-Object System.Windows.Forms.Button
+  $close.Text = 'Close'
+  $close.DialogResult = [System.Windows.Forms.DialogResult]::OK
+  $close.Location = New-Object System.Drawing.Point(324, 108)
+  $close.Size = New-Object System.Drawing.Size(96, 28)
+  $form.AcceptButton = $close
+  $form.Controls.AddRange(@($done, $link, $close))
+  [void]$form.ShowDialog()
+}
+
 # A double-click opens the setup window and asks for the zip. Passing -ServerZip skips the window.
 if (-not $ServerZip) {
   if (-not (Test-Administrator)) {
@@ -283,6 +338,5 @@ if (-not $NoShortcut) {
 
 Write-Host "Dashboard installed in $InstallDir. It listens on this PC only. See EXPOSE.txt there for ways to share it."
 if ($script:Interactive) {
-  Add-Type -AssemblyName System.Windows.Forms
-  [void][System.Windows.Forms.MessageBox]::Show("Installed. A shortcut named Valheim Dashboard is on the desktop.`r`n`r`nThe dashboard is at http://127.0.0.1:3000 on this PC.", 'Valheim Dashboard Setup')
+  Show-InstalledForm $InstallDir
 }
