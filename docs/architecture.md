@@ -589,6 +589,39 @@ the plugin inside the game server. These keep that to reviewed code.
 | Plain origin URL | A token in the URL could end up in `updater.log`, so the run skips. |
 | Commit hashes only | Values from `updater-state.json` reach git only as full commit hashes. |
 
+## Packaged install
+
+`Valheim Dashboard Setup` is separate from `scripts/start-valheim.ps1`. Double-clicking it asks Windows for administrator permission.
+
+The dedicated server stays in its Steam folder. Setup copies the event log plugin to `BepInEx\plugins\ValheimDashboard.EventLog.dll` there.
+
+The world comes from a zip of the server folder. Setup unpacks it to `C:\Valheim Server` and points the start file at that world. The dashboard goes under `%LOCALAPPDATA%\Valheim Dashboard`. A desktop shortcut runs `run.cmd` and shares `https://<name>.shares.zrok.io`.
+
+The zrok token is `zrok-token.txt` in that private zip. Setup enables it, then deletes the file.
+
+```mermaid
+flowchart TD
+  ci[CI on main] --> release[GitHub release packages]
+  worldzip[Server folder zip] --> install[install.cmd]
+  release --> install
+  install --> plugin["BepInEx\\plugins on the dedicated server"]
+  install --> saves["C:\\Valheim Server"]
+  install --> shortcut[Desktop shortcut]
+  shortcut --> run[run.cmd]
+  run --> server[The dedicated server]
+  run --> dash["Dashboard on 127.0.0.1:3000"]
+  run --> zrok[zrok share]
+  release --> dash
+  release --> plugin
+```
+
+The dashboard listens only on this PC. Friends open the zrok link reserved at setup.
+
+The shortcut checks the latest public release every 5 minutes. `dashboard.zip` and `event-log.zip` are the packages.
+A changed dashboard package replaces the dashboard files and restarts it. A changed plugin package is copied in when
+nobody is online, using the same Ctrl+C stop as the start script. The release is public, so the check uses no token.
+`SHA256SUMS.txt` in the release is the hash each package must match before it is unpacked.
+
 ## Files on the server PC
 
 Every log lives in `C:\Valheim Server`.

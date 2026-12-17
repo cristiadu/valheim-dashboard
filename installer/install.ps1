@@ -1,0 +1,309 @@
+<#
+.SYNOPSIS
+  Installs the dashboard, the event log plugin, and the zrok share for this PC's dedicated server.
+  The setup window is Valheim Dashboard Setup.exe. This script does the install.
+#>
+param(
+  [string]$ServerDir = 'C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated server',
+  # Dashboard program folder. Not a second game server.
+  [string]$InstallDir = (Join-Path $env:LOCALAPPDATA 'Valheim Dashboard'),
+  [string]$SaveDir = 'C:\Valheim Server',
+  # The world zip is not in the GitHub download. The setup window passes it.
+  [string]$ServerZip,
+  # Account token from myzrok.io. zrok stores it. This installer does not.
+  [string]$ZrokToken,
+  [string]$LinkName = 'cotil-longhouse',
+  [switch]$NoShortcut,
+  # Passed by the setup window. Configures zrok even when this PC is already enabled.
+  [switch]$Setup
+)
+
+$ErrorActionPreference = 'Stop'
+
+$Plan = Join-Path $PSScriptRoot 'plan.mjs'
+
+# A release zip keeps the payload next to this script. A checkout keeps it in the repo root.
+$FromRelease = Test-Path (Join-Path $PSScriptRoot 'plugin\ValheimDashboard.EventLog.dll')
+if ($FromRelease) {
+  $DashboardBuild = Join-Path $PSScriptRoot 'dashboard\build'
+  $PluginDll = Join-Path $PSScriptRoot 'plugin\ValheimDashboard.EventLog.dll'
+  $ScriptsDir = Join-Path $PSScriptRoot 'scripts'
+} else {
+  $RepoRoot = Split-Path $PSScriptRoot -Parent
+  $DashboardBuild = Join-Path $RepoRoot 'apps\dashboard\build'
+  $PluginDll = Join-Path $RepoRoot 'plugins\event-log\bin\Release\netstandard2.1\ValheimDashboard.EventLog.dll'
+  $ScriptsDir = Join-Path $RepoRoot 'scripts'
+}
+
+function Write-Step([string]$Name) {
+  [Console]::Out.WriteLine("step:$Name")
+  [Console]::Out.Flush()
+}
+
+function Invoke-Plan([string[]]$Arguments) {
+  if (-not $script:NodeExe) { throw 'Node.js is not installed.' }
+  $output = & $script:NodeExe $Plan @Arguments
+  if ($LASTEXITCODE -ne 0) { throw "node plan.mjs $($Arguments -join ' ') failed with exit code $LASTEXITCODE" }
+  return $output
+}
+
+function Test-NodeVersion([string]$Exe) {
+  if (-not $Exe -or -not (Test-Path -LiteralPath $Exe)) { return $false }
+  $raw = & $Exe -p "process.versions.node"
+  if ($LASTEXITCODE -ne 0 -or -not $raw) { return $false }
+  $parsed = $null
+  return [version]::TryParse("$raw".Trim(), [ref]$parsed) -and $parsed -ge [version]'26.13.0'
+}
+
+function Install-Node {
+  Write-Step 'node'
+  New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+  $bundled = Join-Path $InstallDir 'node\node.exe'
+  if (Test-NodeVersion $bundled) { return $bundled }
+  $onPath = Get-Command node -ErrorAction SilentlyContinue
+  if ($onPath -and (Test-NodeVersion $onPath.Source)) { return $onPath.Source }
+  $archive = Join-Path $env:TEMP "node-v$NodeVersion-win-x64.zip"
+  $url = "https://nodejs.org/dist/v$NodeVersion/node-v$NodeVersion-win-x64.zip"
+  Invoke-WebRequest -Uri $url -OutFile $archive -UseBasicParsing
+  $hash = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($hash -ne $NodeSha256) {
+    Remove-Item $archive -Force -ErrorAction SilentlyContinue
+    throw "The Node.js download has SHA-256 $hash, not the expected hash. Not installing it."
+  }
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $stage = Join-Path $env:TEMP ("node-" + [guid]::NewGuid().ToString('n'))
+  New-Item -ItemType Directory -Force -Path $stage | Out-Null
+  try {
+    [IO.Compression.ZipFile]::ExtractToDirectory($archive, $stage)
+    $dest = Join-Path $InstallDir 'node'
+    if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
+    Copy-Item -LiteralPath (Join-Path $stage "node-v$NodeVersion-win-x64") -Destination $dest -Recurse
+  } finally {
+    Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item $archive -Force -ErrorAction SilentlyContinue
+  }
+  if (-not (Test-Path -LiteralPath $bundled)) { throw 'Node.js did not unpack.' }
+  return $bundled
+}
+
+function Get-InstallerIcon([string]$Name) {
+  foreach ($path in @((Join-Path $PSScriptRoot $Name), (Join-Path $PSScriptRoot "setup\$Name"))) {
+    if (Test-Path -LiteralPath $path) { return $path }
+  }
+  return $null
+}
+
+function Get-SetupIconPath {
+  Get-InstallerIcon 'setup.ico'
+}
+
+function Get-SteamRoot {
+  foreach ($key in @(
+    'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam',
+    'HKLM:\SOFTWARE\Valve\Steam',
+    'HKCU:\Software\Valve\Steam'
+  )) {
+    $props = Get-ItemProperty -Path $key -ErrorAction SilentlyContinue
+    if ($props.InstallPath) { return $props.InstallPath }
+    if ($props.SteamPath) { return $props.SteamPath }
+  }
+  $fallback = 'C:\Program Files (x86)\Steam'
+  if (Test-Path -LiteralPath (Join-Path $fallback 'steam.exe')) { return $fallback }
+  return $null
+}
+
+function Find-DedicatedServer([string]$SteamRoot) {
+  $dirs = @($ServerDir)
+  if ($SteamRoot) {
+    $dirs += Join-Path $SteamRoot 'steamapps\common\Valheim dedicated server'
+    $vdf = Join-Path $SteamRoot 'steamapps\libraryfolders.vdf'
+    if (Test-Path -LiteralPath $vdf) {
+      foreach ($match in [regex]::Matches([IO.File]::ReadAllText($vdf), '"path"\s+"([^"]+)"')) {
+        $library = $match.Groups[1].Value -replace '\\\\', '\'
+        $dirs += Join-Path $library 'steamapps\common\Valheim dedicated server'
+      }
+    }
+  }
+  foreach ($dir in $dirs) {
+    if ($dir -and (Test-Path -LiteralPath (Join-Path $dir 'start_headless_server.bat'))) { return $dir }
+  }
+  return $null
+}
+
+function Request-DedicatedServer([string]$SteamRoot) {
+  $exe = if ($SteamRoot) { Join-Path $SteamRoot 'steam.exe' } else { $null }
+  if (-not $exe -or -not (Test-Path -LiteralPath $exe)) {
+    throw 'Steam is not on this PC. Install Steam, then run this setup again.'
+  }
+  Start-Process 'steam://install/896660'
+  throw 'Steam is installing the Valheim dedicated server. When that finishes, run this setup again.'
+}
+
+# Same zrok release scripts/start-valheim.ps1 installs. The hash is of that Windows download.
+$NodeVersion = '26.13.0'
+$NodeSha256 = 'dcc60d59a0746999f99064a01c020445d54d84228c691cdbf25b49ac3b59150a'
+$ZrokVersion = '2.0.9'
+$ZrokSha256 = '2780e799269d92e64da5c5bfda48e76d4464925bdfcb7a11deafb40c6f25ad84'
+$Zrok = Join-Path $env:LOCALAPPDATA 'zrok2\zrok2.exe'
+
+function Test-ZrokEnabled {
+  # cmd hides zrok's own error text. PowerShell would otherwise stop on it.
+  & cmd.exe /c "`"$Zrok`" status >nul 2>&1" | Out-Null
+  $LASTEXITCODE -eq 0
+}
+
+function Install-ZrokShare([string]$Token, [string]$Name) {
+  if (-not (Test-Path $Zrok)) {
+    $archive = Join-Path $env:TEMP "zrok_$($ZrokVersion)_windows_amd64.tar.gz"
+    $url = "https://github.com/openziti/zrok/releases/download/v$ZrokVersion/zrok_$($ZrokVersion)_windows_amd64.tar.gz"
+    Invoke-WebRequest -Uri $url -OutFile $archive -UseBasicParsing
+    $hash = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($hash -ne $ZrokSha256) { throw "The zrok download has SHA-256 $hash, not the expected hash. Not installing it." }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Zrok) | Out-Null
+    & tar.exe -xzf $archive -C (Split-Path -Parent $Zrok) zrok2.exe
+    if ($LASTEXITCODE -ne 0) { throw "tar could not unpack zrok, exit code $LASTEXITCODE" }
+    Remove-Item $archive -Force
+  }
+  if (Test-ZrokEnabled) {
+    Write-Host 'zrok is already enabled. Keeping that account.'
+  } elseif (-not $Token) {
+    throw 'The server folder zip needs zrok-token.txt. That file is only required the first time zrok is set up.'
+  } else {
+    & cmd.exe /c "`"$Zrok`" enable $Token --headless --description `"Valheim dashboard`" >nul 2>&1" | Out-Null
+    if ($LASTEXITCODE -ne 0 -and -not (Test-ZrokEnabled)) {
+      throw 'zrok did not accept the account token in zrok-token.txt.'
+    }
+  }
+  # Keeping the name fails when this account already has it, and that name is the one the link uses.
+  & cmd.exe /c "`"$Zrok`" create name $Name >nul 2>&1" | Out-Null
+  Write-Host "zrok link: https://$Name.shares.zrok.io"
+}
+
+trap {
+  [Console]::Error.WriteLine($_.Exception.Message)
+  exit 1
+}
+
+if (-not $ServerZip) {
+  $beside = Join-Path $PSScriptRoot 'server.zip'
+  if (Test-Path -LiteralPath $beside) { $ServerZip = $beside }
+}
+if (-not $ServerZip) { throw 'Choose the server folder zip. server.zip next to setup is used when it is there.' }
+
+Write-Step 'server'
+$steamRoot = Get-SteamRoot
+$foundServer = Find-DedicatedServer $steamRoot
+if ($foundServer) { $ServerDir = $foundServer } else { Request-DedicatedServer $steamRoot }
+
+foreach ($required in @($Plan, $DashboardBuild, $PluginDll, (Join-Path $ScriptsDir 'start-valheim.ps1'))) {
+  if (-not (Test-Path $required)) { throw "Missing $required. Use the ValheimDashboard-Setup.zip release, or build the dashboard and the plugin first." }
+}
+$script:NodeExe = Install-Node
+
+$LinkName = "$(Invoke-Plan @('link-name', $LinkName))".Trim()
+[Console]::Out.WriteLine("link:$LinkName")
+[Console]::Out.Flush()
+
+Write-Step 'plugin'
+$startFile = Join-Path $ServerDir 'start_headless_server.bat'
+$pluginsDir = Join-Path $ServerDir 'BepInEx\plugins'
+if (-not (Test-Path $startFile)) { throw "No start_headless_server.bat in $ServerDir" }
+if (-not (Test-Path $pluginsDir)) { throw "No BepInEx\plugins folder in $ServerDir. The dedicated server cannot load the plugin without it." }
+$pluginDest = Join-Path $pluginsDir 'ValheimDashboard.EventLog.dll'
+Copy-Item -LiteralPath $PluginDll -Destination $pluginDest -Force
+Write-Host "Installed the event log plugin at $pluginDest"
+
+Write-Step 'dashboard'
+if (-not (Test-Path -LiteralPath $ServerZip)) { throw "No server folder zip at $ServerZip" }
+$unpacked = Join-Path $env:TEMP ("valheim-server-folder-" + [guid]::NewGuid().ToString('n'))
+New-Item -ItemType Directory -Force -Path $unpacked | Out-Null
+try {
+  & tar.exe -xf $ServerZip -C $unpacked
+  if ($LASTEXITCODE -ne 0) { throw "tar could not unpack $ServerZip, exit code $LASTEXITCODE" }
+  $worldRoot = $unpacked
+  if (-not (Test-Path (Join-Path $worldRoot 'worlds_local'))) {
+    $withWorlds = @(Get-ChildItem -LiteralPath $unpacked -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'worlds_local') })
+    if ($withWorlds.Count -ne 1) { throw "The zip has no worlds_local folder, so the world cannot be found." }
+    $worldRoot = $withWorlds[0].FullName
+  }
+  New-Item -ItemType Directory -Force -Path $SaveDir | Out-Null
+  $ErrorActionPreference = 'Continue'
+  & robocopy $worldRoot $SaveDir /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
+  $code = $LASTEXITCODE
+  $ErrorActionPreference = 'Stop'
+  if ($code -ge 8) { throw "Could not copy the server folder into $SaveDir (robocopy exit $code)." }
+  $world = "$(Invoke-Plan @('world', (Join-Path $SaveDir 'worlds_local')))".Trim()
+  $logFile = Join-Path $SaveDir 'logs.txt'
+  Invoke-Plan @('locate', $startFile, $SaveDir, $logFile, $world) | Out-Null
+  Write-Host "Put the server folder in $SaveDir and selected world $world."
+} finally {
+  Remove-Item $unpacked -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+$dashboardDest = Join-Path $InstallDir 'dashboard'
+if (Test-Path $dashboardDest) { Remove-Item $dashboardDest -Recurse -Force }
+New-Item -ItemType Directory -Force -Path (Join-Path $dashboardDest 'build') | Out-Null
+Copy-Item -Path (Join-Path $DashboardBuild '*') -Destination (Join-Path $dashboardDest 'build') -Recurse -Force
+if ($FromRelease -and (Test-Path (Join-Path $PSScriptRoot 'dashboard\node_modules'))) {
+  Copy-Item (Join-Path $PSScriptRoot 'dashboard\node_modules') (Join-Path $dashboardDest 'node_modules') -Recurse -Force
+}
+foreach ($name in @('run.ps1', 'run.cmd', 'plan.mjs', 'readme.txt', 'export.ps1', 'export.cmd')) {
+  Copy-Item (Join-Path $PSScriptRoot $name) (Join-Path $InstallDir $name) -Force
+}
+$readmePath = Join-Path $InstallDir 'readme.txt'
+$readme = [IO.File]::ReadAllText($readmePath)
+$readme = [regex]::Replace($readme, 'https://[a-z0-9-]+\.shares\.zrok\.io', "https://$LinkName.shares.zrok.io")
+[IO.File]::WriteAllText($readmePath, $readme, [Text.UTF8Encoding]::new($false))
+$destScripts = Join-Path $InstallDir 'scripts'
+New-Item -ItemType Directory -Force -Path $destScripts | Out-Null
+Copy-Item (Join-Path $ScriptsDir 'start-valheim.ps1') (Join-Path $destScripts 'start-valheim.ps1') -Force
+Copy-Item (Join-Path $ScriptsDir 'start-valheim.cmd') (Join-Path $destScripts 'start-valheim.cmd') -Force
+[IO.File]::WriteAllText((Join-Path $InstallDir 'server-dir.txt'), $ServerDir, [Text.UTF8Encoding]::new($false))
+$sums = Join-Path $PSScriptRoot 'SHA256SUMS.txt'
+if (Test-Path $sums) {
+  Copy-Item $sums (Join-Path $InstallDir 'SHA256SUMS.txt') -Force
+  Invoke-Plan @('state', $sums, (Join-Path $InstallDir 'package-state.json')) | Out-Null
+}
+
+Write-Step 'zrok'
+$tokenFile = Join-Path $SaveDir 'zrok-token.txt'
+if (-not $ZrokToken -and (Test-Path -LiteralPath $tokenFile)) {
+  $ZrokToken = [IO.File]::ReadAllText($tokenFile).Trim().TrimStart([char]0xFEFF)
+}
+if ($Setup -or $ZrokToken) {
+  Install-ZrokShare $ZrokToken $LinkName
+  if (Test-Path -LiteralPath $tokenFile) { Remove-Item -LiteralPath $tokenFile -Force }
+  [IO.File]::WriteAllText((Join-Path $InstallDir 'link-name.txt'), $LinkName, [Text.UTF8Encoding]::new($false))
+}
+
+$iconPath = Get-SetupIconPath
+if ($iconPath) { Copy-Item -LiteralPath $iconPath (Join-Path $InstallDir 'setup.ico') -Force }
+$serverIcon = Get-InstallerIcon 'server.ico'
+if ($serverIcon) { Copy-Item -LiteralPath $serverIcon (Join-Path $InstallDir 'server.ico') -Force }
+$exportIcon = Get-InstallerIcon 'export.ico'
+if ($exportIcon) { Copy-Item -LiteralPath $exportIcon (Join-Path $InstallDir 'export.ico') -Force }
+if (-not $NoShortcut) {
+  $desktop = [Environment]::GetFolderPath('Desktop')
+  $shell = New-Object -ComObject WScript.Shell
+  $shortcutPath = Join-Path $desktop 'Valheim Server.lnk'
+  $shortcut = $shell.CreateShortcut($shortcutPath)
+  $shortcut.TargetPath = Join-Path $InstallDir 'run.cmd'
+  $shortcut.WorkingDirectory = $InstallDir
+  $shortcut.Description = 'Start the Valheim server, the dashboard, and the friends'' link'
+  $iconForShortcut = if ($serverIcon) { Join-Path $InstallDir 'server.ico' } else { Join-Path $InstallDir 'setup.ico' }
+  if (Test-Path -LiteralPath $iconForShortcut) { $shortcut.IconLocation = "$iconForShortcut,0" }
+  $shortcut.Save()
+  $oldShortcut = Join-Path $desktop 'Valheim Dashboard.lnk'
+  if (Test-Path -LiteralPath $oldShortcut) { Remove-Item -LiteralPath $oldShortcut -Force }
+  $exportShortcut = $shell.CreateShortcut((Join-Path $desktop 'Export Valheim Server.lnk'))
+  $exportShortcut.TargetPath = Join-Path $InstallDir 'export.cmd'
+  $exportShortcut.WorkingDirectory = $InstallDir
+  $exportShortcut.Description = 'Zip this server and its logs'
+  if ($exportIcon) { $exportShortcut.IconLocation = "$(Join-Path $InstallDir 'export.ico'),0" }
+  $exportShortcut.Save()
+  Write-Host "Shortcut: $shortcutPath"
+}
+
+Write-Host "Dashboard installed in $InstallDir. It listens on this PC only. See readme.txt there."
+Write-Step 'done'
