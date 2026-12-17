@@ -88,7 +88,7 @@ namespace ValheimDashboard.Setup
       nameBox.TextChanged += RefreshInstall;
       AddStep(body, "1. Check the dedicated server", serverBar, 124);
       AddStep(body, "2. Install Node.js", nodeBar, 176);
-      AddStep(body, "3. Install the plugin", pluginBar, 228);
+      AddStep(body, "3. Install BepInEx and the plugin", pluginBar, 228);
       AddStep(body, "4. Install the dashboard", dashboardBar, 280);
       AddStep(body, "5. Set up zrok", zrokBar, 332);
       runBox.Text = "Start the server and the dashboard";

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { launchFromText, packagesToUpdate, selectedWorld, shareLinkName, stateFromSums, withServerLocation } from './plan.mjs';
+import { launchFromText, packagesToUpdate, selectedWorld, shareLinkName, stateFromSums, withServerLocation, zrokEnvironmentEnabled } from './plan.mjs';
 
 const launchLine =
   'valheim_server -nographics -savedir "C:\\Valheim Server" -logFile "C:\\Valheim Server\\logs.txt" ' +
@@ -41,6 +41,14 @@ test('updates a package whose hash changed, and one that is not installed yet', 
   const sums = `${'a'.repeat(64)}  dashboard.zip\n${'b'.repeat(64)}  event-log.zip\n`;
   assert.deepEqual(packagesToUpdate({ dashboard: 'a'.repeat(64), plugin: '' }, sums), ['event-log.zip']);
   assert.deepEqual(packagesToUpdate({ dashboard: 'a'.repeat(64), plugin: 'b'.repeat(64) }, sums), []);
+});
+
+test('sees a zrok environment only after enable', () => {
+  const waiting = 'Config:\napiEndpoint https://api-v2.zrok.io\nTo create a local environment use the zrok2 enable command.\n';
+  const enabled = 'Config:\napiEndpoint https://api-v2.zrok.io\nEnvironment:\nAccount Token <<SET>>\nEnvZId <<SET>>\n';
+  assert.equal(zrokEnvironmentEnabled(waiting), false);
+  assert.equal(zrokEnvironmentEnabled(enabled), true);
+  assert.equal(zrokEnvironmentEnabled(''), false);
 });
 
 test('keeps a zrok link name to letters, digits and dashes', () => {

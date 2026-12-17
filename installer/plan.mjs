@@ -115,6 +115,17 @@ export const shareLinkName = (text) => {
 };
 
 /**
+ * True when zrok status text shows an enabled environment. status exits 0 even when this PC was never
+ * enabled and only tells you to run enable, so the exit code cannot be used.
+ * @param {string} text
+ */
+export const zrokEnvironmentEnabled = (text) => {
+  const body = String(text ?? '');
+  if (/To create a local environment/.test(body)) return false;
+  return /EnvZId/.test(body);
+};
+
+/**
  * Package zips whose published hash differs from [installed]. A zip with no published hash is left out.
  * @param {{ dashboard?: string, plugin?: string }} installed
  * @param {string} sumsText
@@ -155,6 +166,8 @@ if (isCli) {
     const name = shareLinkName(rest[0] ?? '');
     if (!name) fail('Use a short link name: letters, digits and dashes.');
     process.stdout.write(name);
+  } else if (command === 'zrok-enabled') {
+    process.stdout.write(zrokEnvironmentEnabled(readFileSync(rest[0], 'utf8')) ? 'yes' : 'no');
   } else if (command === 'hash') {
     const hash = parseSums(readFileSync(rest[0], 'utf8'))[rest[1]];
     if (!hash) {
@@ -162,6 +175,6 @@ if (isCli) {
     }
     process.stdout.write(hash);
   } else {
-    fail('Usage: node plan.mjs launch|world|locate|updates|state|hash|link-name');
+    fail('Usage: node plan.mjs launch|world|locate|updates|state|hash|link-name|zrok-enabled');
   }
 }
