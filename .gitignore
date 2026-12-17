@@ -12,6 +12,10 @@ coverage/
 # Zips built for a GitHub release
 /installer/dist/
 
+# Setup program build output
+/installer/setup/bin/
+/installer/setup/obj/
+
 # Plugin build output (.NET bin and obj folders), for every plugin
 /plugins/*/bin/
 /plugins/*/obj/

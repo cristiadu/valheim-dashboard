@@ -16,6 +16,10 @@ param(
   # Zip of that server folder, with worlds_local inside it. When this is empty, the setup window asks for it.
   # The world is not part of the GitHub package.
   [string]$ServerZip,
+  # Account token from https://myzrok.io. Needed the first time only. zrok stores it. This installer does not.
+  [string]$ZrokToken,
+  # Name in the friends' link, for example cotil-longhouse for https://cotil-longhouse.shares.zrok.io.
+  [string]$LinkName = 'cotil-longhouse',
   # When set, no desktop shortcut is created.
   [switch]$NoShortcut
 )
@@ -82,7 +86,11 @@ function Show-SetupForm {
   $form.MaximizeBox = $false
   $form.MinimizeBox = $false
   $form.StartPosition = 'CenterScreen'
-  $form.ClientSize = New-Object System.Drawing.Size(520, 332)
+  $form.ClientSize = New-Object System.Drawing.Size(520, 460)
+  $iconPath = Get-SetupIconPath
+  if ($iconPath) {
+    try { $form.Icon = New-Object System.Drawing.Icon $iconPath } catch { }
+  }
   $form.Font = New-Object System.Drawing.Font('Segoe UI', 9)
   $form.BackColor = [System.Drawing.Color]::White
 
@@ -135,17 +143,37 @@ function Show-SetupForm {
   $browse.Text = 'Browse...'
   $browse.Location = New-Object System.Drawing.Point(388, 38)
   $browse.Size = New-Object System.Drawing.Size(112, 27)
+  $nameLabel = New-Object System.Windows.Forms.Label
+  $nameLabel.Text = 'Friends'' link name'
+  $nameLabel.AutoSize = $true
+  $nameLabel.Location = New-Object System.Drawing.Point(20, 76)
+  $nameBox = New-Object System.Windows.Forms.TextBox
+  $nameBox.Text = 'cotil-longhouse'
+  $nameBox.Location = New-Object System.Drawing.Point(20, 98)
+  $nameBox.Size = New-Object System.Drawing.Size(480, 23)
+  $tokenLabel = New-Object System.Windows.Forms.Label
+  $tokenLabel.Text = 'zrok account token'
+  $tokenLabel.AutoSize = $true
+  $tokenLabel.Location = New-Object System.Drawing.Point(20, 132)
+  $tokenBox = New-Object System.Windows.Forms.TextBox
+  $tokenBox.UseSystemPasswordChar = $true
+  $tokenBox.Location = New-Object System.Drawing.Point(20, 154)
+  $tokenBox.Size = New-Object System.Drawing.Size(480, 23)
+  $hint = New-Object System.Windows.Forms.Label
+  $hint.Text = 'From myzrok.io. Leave the token blank when zrok is already enabled on this PC.'
+  $hint.Location = New-Object System.Drawing.Point(20, 182)
+  $hint.Size = New-Object System.Drawing.Size(480, 32)
   $steps = New-Object System.Windows.Forms.Label
-  $steps.Text = "This setup will:`r`n`r`n    Copy the event log plugin into the Steam dedicated server's BepInEx\plugins folder.`r`n    Unpack the zip above into C:\Valheim Server and select the world inside it.`r`n    Put a Valheim Dashboard shortcut on the desktop. It listens on this PC only."
-  $steps.Location = New-Object System.Drawing.Point(20, 84)
-  $steps.Size = New-Object System.Drawing.Size(480, 96)
-  $body.Controls.AddRange(@($zipLabel, $zipBox, $browse, $steps))
+  $steps.Text = "This setup will:`r`n    Copy the event log plugin into the Steam dedicated server.`r`n    Unpack the zip into C:\Valheim Server and select the world inside it.`r`n    Enable zrok and reserve the friends' link.`r`n    Put a Valheim Dashboard shortcut on the desktop."
+  $steps.Location = New-Object System.Drawing.Point(20, 218)
+  $steps.Size = New-Object System.Drawing.Size(480, 100)
+  $body.Controls.AddRange(@($zipLabel, $zipBox, $browse, $nameLabel, $nameBox, $tokenLabel, $tokenBox, $hint, $steps))
 
   # Fill is added first so the header and footer keep their strips.
   $form.Controls.AddRange(@($body, $header, $footer))
   $form.AcceptButton = $install
   $form.CancelButton = $cancel
-  $script:setupUi = @{ Form = $form; ZipBox = $zipBox; Install = $install }
+  $script:setupUi = @{ Form = $form; ZipBox = $zipBox; NameBox = $nameBox; TokenBox = $tokenBox; Install = $install }
 
   $browse.Add_Click({
     $dialog = New-Object System.Windows.Forms.OpenFileDialog
@@ -158,19 +186,34 @@ function Show-SetupForm {
       $script:setupUi.ZipBox.Text = $dialog.FileName
     }
   })
-  $zipBox.Add_TextChanged({
-    $script:setupUi.Install.Enabled = Test-Path -LiteralPath $script:setupUi.ZipBox.Text
-  })
+  $refreshInstall = {
+    $ui = $script:setupUi
+    $hasZip = $ui.ZipBox.Text -and (Test-Path -LiteralPath $ui.ZipBox.Text)
+    $ui.Install.Enabled = [bool]($hasZip -and $ui.NameBox.Text.Trim())
+  }
+  $zipBox.Add_TextChanged($refreshInstall)
+  $nameBox.Add_TextChanged($refreshInstall)
+  & $refreshInstall
   $install.Add_Click({
-    if (-not (Test-Path -LiteralPath $script:setupUi.ZipBox.Text)) { return }
-    $script:chosenZip = $script:setupUi.ZipBox.Text
-    $script:setupUi.Form.DialogResult = [System.Windows.Forms.DialogResult]::OK
+    $ui = $script:setupUi
+    if (-not $ui.ZipBox.Text -or -not (Test-Path -LiteralPath $ui.ZipBox.Text)) { return }
+    try {
+      $cleaned = "$(Invoke-Plan @('link-name', $ui.NameBox.Text))".Trim()
+    } catch {
+      [void][System.Windows.Forms.MessageBox]::Show('Use a short link name: letters, digits and dashes.', 'Valheim Dashboard Setup')
+      return
+    }
+    $script:chosenZip = $ui.ZipBox.Text
+    $script:chosenToken = $ui.TokenBox.Text.Trim()
+    $script:chosenLinkName = $cleaned
+    $ui.Form.DialogResult = [System.Windows.Forms.DialogResult]::OK
   })
   $form.Add_Shown({
     $shown = $script:setupUi
     try {
       # Cue text so the file box does not look like a blank control. 0x1501 is EM_SETCUEBANNER.
       [void][SetupWindow.Native]::SendMessage($shown.ZipBox.Handle, 0x1501, [IntPtr]1, 'Choose a .zip file')
+      [void][SetupWindow.Native]::SendMessage($shown.TokenBox.Handle, 0x1501, [IntPtr]1, 'Account token from myzrok.io')
       $console = [SetupWindow.Native]::GetConsoleWindow()
       if ($console -ne [IntPtr]::Zero) { [void][SetupWindow.Native]::ShowWindow($console, 0) }
       $shown.Form.Activate()
@@ -181,14 +224,14 @@ function Show-SetupForm {
 
   $answer = $form.ShowDialog()
   if ($answer -ne [System.Windows.Forms.DialogResult]::OK) { return $null }
-  return $script:chosenZip
+  return @{ Zip = $script:chosenZip; Token = $script:chosenToken; LinkName = $script:chosenLinkName }
 }
 
 <#
 .SYNOPSIS
   Tells the person setup finished and gives them a link to the dashboard on this PC.
 #>
-function Show-InstalledForm([string]$Folder) {
+function Show-InstalledForm([string]$Folder, [string]$ShareName) {
   Add-Type -AssemblyName System.Windows.Forms
   Add-Type -AssemblyName System.Drawing
   $script:dashboardInstallDir = $Folder
@@ -200,18 +243,22 @@ function Show-InstalledForm([string]$Folder) {
   $form.MaximizeBox = $false
   $form.MinimizeBox = $false
   $form.StartPosition = 'CenterScreen'
-  $form.ClientSize = New-Object System.Drawing.Size(440, 150)
+  $form.ClientSize = New-Object System.Drawing.Size(460, 210)
   $form.Font = New-Object System.Drawing.Font('Segoe UI', 9)
+  $iconPath = Get-SetupIconPath
+  if ($iconPath) {
+    try { $form.Icon = New-Object System.Drawing.Icon $iconPath } catch { }
+  }
 
   $done = New-Object System.Windows.Forms.Label
-  $done.Text = "Installed. The Valheim Dashboard shortcut is on the desktop.`r`nOpen the dashboard on this PC:"
+  $done.Text = "Installed. The Valheim Dashboard shortcut is on the desktop.`r`nOn this PC:"
   $done.Location = New-Object System.Drawing.Point(20, 16)
-  $done.Size = New-Object System.Drawing.Size(400, 40)
+  $done.Size = New-Object System.Drawing.Size(420, 40)
 
   $link = New-Object System.Windows.Forms.LinkLabel
   $link.Text = $url
   $link.AutoSize = $true
-  $link.Location = New-Object System.Drawing.Point(20, 68)
+  $link.Location = New-Object System.Drawing.Point(20, 60)
   $link.Add_LinkClicked({
     $address = 'http://127.0.0.1:3000'
     $listening = $false
@@ -229,14 +276,72 @@ function Show-InstalledForm([string]$Folder) {
     Start-Process $address
   })
 
+  $friends = New-Object System.Windows.Forms.Label
+  $friends.Text = 'Friends open:'
+  $friends.AutoSize = $true
+  $friends.Location = New-Object System.Drawing.Point(20, 92)
+  $share = New-Object System.Windows.Forms.LinkLabel
+  $share.Text = "https://$ShareName.shares.zrok.io"
+  $share.AutoSize = $true
+  $share.Location = New-Object System.Drawing.Point(20, 114)
+  $share.Add_LinkClicked({ Start-Process $script:shareAddress })
+  $script:shareAddress = $share.Text
+
   $close = New-Object System.Windows.Forms.Button
   $close.Text = 'Close'
   $close.DialogResult = [System.Windows.Forms.DialogResult]::OK
-  $close.Location = New-Object System.Drawing.Point(324, 108)
+  $close.Location = New-Object System.Drawing.Point(344, 168)
   $close.Size = New-Object System.Drawing.Size(96, 28)
   $form.AcceptButton = $close
-  $form.Controls.AddRange(@($done, $link, $close))
+  $form.Controls.AddRange(@($done, $link, $friends, $share, $close))
   [void]$form.ShowDialog()
+}
+
+<#
+.SYNOPSIS
+  Path of the setup icon, next to this script in a release zip or under setup\ in a checkout.
+#>
+function Get-SetupIconPath {
+  foreach ($path in @((Join-Path $PSScriptRoot 'setup.ico'), (Join-Path $PSScriptRoot 'setup\setup.ico'))) {
+    if (Test-Path -LiteralPath $path) { return $path }
+  }
+  return $null
+}
+
+# Same zrok release scripts/start-valheim.ps1 installs. The hash is of that Windows download.
+$ZrokVersion = '2.0.9'
+$ZrokSha256 = '2780e799269d92e64da5c5bfda48e76d4464925bdfcb7a11deafb40c6f25ad84'
+$Zrok = Join-Path $env:LOCALAPPDATA 'zrok2\zrok2.exe'
+
+<#
+.SYNOPSIS
+  Installs zrok when it is missing, enables the account token the first time, and reserves [Name].
+#>
+function Install-ZrokShare([string]$Token, [string]$Name) {
+  if (-not (Test-Path $Zrok)) {
+    $archive = Join-Path $env:TEMP "zrok_$($ZrokVersion)_windows_amd64.tar.gz"
+    $url = "https://github.com/openziti/zrok/releases/download/v$ZrokVersion/zrok_$($ZrokVersion)_windows_amd64.tar.gz"
+    Invoke-WebRequest -Uri $url -OutFile $archive -UseBasicParsing
+    $hash = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($hash -ne $ZrokSha256) { throw "The zrok download has SHA-256 $hash, not the expected hash. Not installing it." }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Zrok) | Out-Null
+    & tar.exe -xzf $archive -C (Split-Path -Parent $Zrok) zrok2.exe
+    if ($LASTEXITCODE -ne 0) { throw "tar could not unpack zrok, exit code $LASTEXITCODE" }
+    Remove-Item $archive -Force
+  }
+  if ($Token) {
+    & $Zrok enable $Token --headless --description 'Valheim dashboard' *> $null
+    if ($LASTEXITCODE -ne 0) {
+      & $Zrok status *> $null
+      if ($LASTEXITCODE -ne 0) { throw 'zrok did not accept the account token. When this PC is already enabled, leave the token blank.' }
+    }
+  } else {
+    & $Zrok status *> $null
+    if ($LASTEXITCODE -ne 0) { throw 'Paste the account token from https://myzrok.io. It is only needed the first time.' }
+  }
+  # Keeping the name fails when this account already has it, and that name is the one the link uses.
+  & cmd.exe /c "`"$Zrok`" create name $Name >nul 2>&1" | Out-Null
+  Write-Host "zrok link: https://$Name.shares.zrok.io"
 }
 
 # A double-click opens the setup window and asks for the zip. Passing -ServerZip skips the window.
@@ -245,8 +350,11 @@ if (-not $ServerZip) {
     Start-Process -FilePath powershell.exe -Verb RunAs -ArgumentList @('-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath)
     exit 0
   }
-  $ServerZip = Show-SetupForm
-  if (-not $ServerZip) { exit 0 }
+  $chosen = Show-SetupForm
+  if (-not $chosen) { exit 0 }
+  $ServerZip = $chosen.Zip
+  $ZrokToken = $chosen.Token
+  $LinkName = $chosen.LinkName
   $script:Interactive = $true
 }
 
@@ -325,18 +433,28 @@ if (Test-Path $sums) {
   Invoke-Plan @('state', $sums, (Join-Path $InstallDir 'package-state.json')) | Out-Null
 }
 
+if ($script:Interactive -or $ZrokToken) {
+  $LinkName = "$(Invoke-Plan @('link-name', $LinkName))".Trim()
+  Install-ZrokShare $ZrokToken $LinkName
+  [IO.File]::WriteAllText((Join-Path $InstallDir 'link-name.txt'), $LinkName, [Text.UTF8Encoding]::new($false))
+}
+
+$iconPath = Get-SetupIconPath
+if ($iconPath) { Copy-Item -LiteralPath $iconPath (Join-Path $InstallDir 'setup.ico') -Force }
+
 if (-not $NoShortcut) {
   $desktop = [Environment]::GetFolderPath('Desktop')
   $shell = New-Object -ComObject WScript.Shell
   $shortcut = $shell.CreateShortcut((Join-Path $desktop 'Valheim Dashboard.lnk'))
   $shortcut.TargetPath = Join-Path $InstallDir 'run.cmd'
   $shortcut.WorkingDirectory = $InstallDir
-  $shortcut.Description = 'Start the Valheim server and the dashboard'
+  $shortcut.Description = 'Start the Valheim server, the dashboard and the zrok link'
+  if ($iconPath) { $shortcut.IconLocation = "$(Join-Path $InstallDir 'setup.ico'),0" }
   $shortcut.Save()
   Write-Host "Shortcut: $(Join-Path $desktop 'Valheim Dashboard.lnk')"
 }
 
 Write-Host "Dashboard installed in $InstallDir. It listens on this PC only. See EXPOSE.txt there for ways to share it."
 if ($script:Interactive) {
-  Show-InstalledForm $InstallDir
+  Show-InstalledForm $InstallDir $LinkName
 }

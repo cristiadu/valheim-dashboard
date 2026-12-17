@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { launchFromText, packagesToUpdate, selectedWorld, stateFromSums, withServerLocation } from './plan.mjs';
+import { launchFromText, packagesToUpdate, selectedWorld, shareLinkName, stateFromSums, withServerLocation } from './plan.mjs';
 
 const launchLine =
   'valheim_server -nographics -savedir "C:\\Valheim Server" -logFile "C:\\Valheim Server\\logs.txt" ' +
@@ -41,6 +41,13 @@ test('updates a package whose hash changed, and one that is not installed yet', 
   const sums = `${'a'.repeat(64)}  dashboard.zip\n${'b'.repeat(64)}  event-log.zip\n`;
   assert.deepEqual(packagesToUpdate({ dashboard: 'a'.repeat(64), plugin: '' }, sums), ['event-log.zip']);
   assert.deepEqual(packagesToUpdate({ dashboard: 'a'.repeat(64), plugin: 'b'.repeat(64) }, sums), []);
+});
+
+test('keeps a zrok link name to letters, digits and dashes', () => {
+  assert.equal(shareLinkName('Cotil Longhouse'), 'cotil-longhouse');
+  assert.equal(shareLinkName('cotil-longhouse'), 'cotil-longhouse');
+  assert.equal(shareLinkName('ab'), null);
+  assert.equal(shareLinkName(''), null);
 });
 
 test('reads installed hashes from the sums file', () => {

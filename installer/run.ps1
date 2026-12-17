@@ -1,14 +1,14 @@
 <#
 .SYNOPSIS
-  Starts the dedicated server and the dashboard on this PC, then keeps the dashboard and the event log plugin
-  in sync with the packages on the public GitHub release. No account is used.
+  Starts the dedicated server and the dashboard on this PC, shares the dashboard with zrok, then keeps the
+  dashboard and the event log plugin in sync with the packages on the public GitHub release.
 
 .EXAMPLE
   .\run.ps1
 #>
 param(
-  # All starts the server and the dashboard, then checks the release. Dashboard is the dashboard's own window.
-  [ValidateSet('All', 'Dashboard')]
+  # All starts the server, the dashboard and the zrok link, then checks the release. The other values are one window each.
+  [ValidateSet('All', 'Dashboard', 'Link')]
   [string]$Part = 'All',
   # Dedicated server folder. The plugin is installed in its BepInEx\plugins folder.
   [string]$ServerDir = 'C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated server',
@@ -33,6 +33,14 @@ $serverDirFile = Join-Path $InstallDir 'server-dir.txt'
 if ((-not $PSBoundParameters.ContainsKey('ServerDir')) -and (Test-Path $serverDirFile)) {
   $savedServerDir = [IO.File]::ReadAllText($serverDirFile).Trim()
   if ($savedServerDir) { $ServerDir = $savedServerDir }
+}
+
+$Zrok = Join-Path $env:LOCALAPPDATA 'zrok2\zrok2.exe'
+$LinkName = 'cotil-longhouse'
+$linkFile = Join-Path $InstallDir 'link-name.txt'
+if (Test-Path $linkFile) {
+  $savedLink = [IO.File]::ReadAllText($linkFile).Trim()
+  if ($savedLink) { $LinkName = $savedLink }
 }
 
 $Plan = Join-Path $InstallDir 'plan.mjs'
@@ -203,8 +211,33 @@ function Update-Packages {
   }
 }
 
+<#
+.SYNOPSIS
+  Shares the dashboard with zrok and starts the share again after zrok stops.
+#>
+function Start-LinkLoop {
+  $Host.UI.RawUI.WindowTitle = 'Valheim dashboard link (zrok)'
+  $log = Join-Path $InstallDir 'zrok.log'
+  while ($true) {
+    # A share left from an earlier run keeps the name, and zrok then refuses it. With no zrok running, that share is stale.
+    if (-not (Get-Process -Name 'zrok2' -ErrorAction SilentlyContinue)) {
+      & cmd.exe /c "`"$Zrok`" delete share public:$LinkName >nul 2>&1" | Out-Null
+    }
+    & cmd.exe /c "`"$Zrok`" share public http://127.0.0.1:$Port --name-selection public:$LinkName --open --headless 2>&1" |
+      ForEach-Object { $_; Add-Content -LiteralPath $log -Value $_ -Encoding UTF8 }
+    $stopped = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') zrok stopped with exit code $LASTEXITCODE. Starting again in 30 seconds."
+    Write-Host $stopped
+    Add-Content -LiteralPath $log -Value $stopped
+    Start-Sleep -Seconds 30
+  }
+}
+
 if ($Part -eq 'Dashboard') {
   Start-DashboardLoop
+  return
+}
+if ($Part -eq 'Link') {
+  Start-LinkLoop
   return
 }
 
@@ -229,6 +262,16 @@ if ($dashboardRunning) {
   $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Part Dashboard -ServerDir `"$ServerDir`" -Port $Port"
   Start-Process -FilePath 'powershell.exe' -ArgumentList $arguments -WorkingDirectory $InstallDir
   Write-Host 'Dashboard: started.'
+}
+
+if (-not (Test-Path $Zrok)) {
+  Write-Host 'Link: zrok is not installed. Run setup again and paste the account token from myzrok.io.'
+} elseif (Get-Process -Name 'zrok2' -ErrorAction SilentlyContinue) {
+  Write-Host "Link: already running, for https://$LinkName.shares.zrok.io."
+} else {
+  $linkArguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Part Link -Port $Port"
+  Start-Process -FilePath 'powershell.exe' -ArgumentList $linkArguments -WorkingDirectory $InstallDir
+  Write-Host "Link: started, for https://$LinkName.shares.zrok.io."
 }
 
 Write-Host "Dashboard: http://127.0.0.1:$Port"

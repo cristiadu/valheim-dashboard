@@ -1,6 +1,4 @@
-Only this PC can open the dashboard. Nothing in this install creates an account.
+The dashboard listens on this PC at http://127.0.0.1:3000.
 
-To open it from a phone or another PC, point a tunnel at http://127.0.0.1:3000. Tools that do that:
-Cloudflare Tunnel (cloudflared), Tailscale, ngrok, and playit.gg.
-
-Someone who arrives through a tunnel types the Valheim server password.
+The shortcut also shares it with zrok. Friends open the link reserved during setup, such as
+https://cotil-longhouse.shares.zrok.io, and type the Valheim server password. The first visit shows zrok's notice.

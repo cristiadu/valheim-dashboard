@@ -597,7 +597,9 @@ The dedicated server stays in its Steam folder. The event log plugin is copied t
 The world is not in the GitHub package. The setup window asks for a zip of the Valheim server folder. That zip
 is unpacked to `C:\Valheim Server` with the same files and structure, and the start file is pointed at the world
 in it. The dashboard program is installed under `%LOCALAPPDATA%\Valheim Dashboard`, and a desktop shortcut runs
-`run.cmd` there.
+`run.cmd` there. Double-clicking `Valheim Dashboard Setup` asks Windows for administrator permission. The
+setup window also asks for a zrok account token and a link name. zrok is installed for that PC, the token is
+enabled the first time, and the shortcut shares `https://<name>.shares.zrok.io`.
 
 ```mermaid
 flowchart TD
@@ -610,12 +612,13 @@ flowchart TD
   shortcut --> run[run.cmd]
   run --> server[The dedicated server]
   run --> dash["Dashboard on 127.0.0.1:3000"]
+  run --> zrok[zrok share]
   release --> dash
   release --> plugin
 ```
 
-The dashboard listens only on this PC. A tunnel pointed at `http://127.0.0.1:3000` is how another device opens it.
-Cloudflare Tunnel, Tailscale, ngrok and playit.gg are the usual tools. No account is set up by the installer.
+The dashboard listens only on this PC. Friends open the zrok link reserved at setup. The account token comes from
+myzrok.io and is stored by zrok, not by this installer.
 
 The shortcut checks the latest public release every 5 minutes. `dashboard.zip` and `event-log.zip` are the packages.
 A changed dashboard package replaces the dashboard files and restarts it. A changed plugin package is copied in when

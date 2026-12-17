@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -162,6 +163,11 @@ if (isCli) {
   }
   cpSync(join(root, 'installer', 'install.ps1'), join(stage, 'install.ps1'));
   cpSync(join(root, 'installer', 'install.cmd'), join(stage, 'install.cmd'));
+  execFileSync('dotnet', ['build', join(root, 'installer', 'setup', 'Setup.csproj'), '-c', 'Release', '--nologo'], {
+    stdio: 'inherit',
+  });
+  cpSync(join(root, 'installer', 'setup', 'bin', 'Release', 'net472', 'Valheim Dashboard Setup.exe'), join(stage, 'Valheim Dashboard Setup.exe'));
+  cpSync(join(root, 'installer', 'setup', 'setup.ico'), join(stage, 'setup.ico'));
   cpSync(pluginDll, join(stage, 'plugin', 'ValheimDashboard.EventLog.dll'));
   cpSync(pluginDll, join(out, 'plugin-stage', 'ValheimDashboard.EventLog.dll'));
 

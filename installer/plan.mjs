@@ -100,6 +100,20 @@ export const stateFromSums = (text) => {
 };
 
 /**
+ * The name zrok keeps in the friends' link. Letters, digits and dashes, so the link stays one address.
+ * @param {string} text
+ */
+export const shareLinkName = (text) => {
+  const cleaned = String(text ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  if (cleaned.length < 3 || cleaned.length > 32) return null;
+  return cleaned;
+};
+
+/**
  * Package zips whose published hash differs from [installed]. A zip with no published hash is left out.
  * @param {{ dashboard?: string, plugin?: string }} installed
  * @param {string} sumsText
@@ -135,6 +149,10 @@ if (isCli) {
     if (names.length) process.stdout.write(`${names.join('\n')}\n`);
   } else if (command === 'state') {
     writeFileSync(rest[1], `${JSON.stringify(stateFromSums(readFileSync(rest[0], 'utf8')))}\n`);
+  } else if (command === 'link-name') {
+    const name = shareLinkName(rest[0] ?? '');
+    if (!name) fail('Use a short link name: letters, digits and dashes.');
+    process.stdout.write(name);
   } else if (command === 'hash') {
     const hash = parseSums(readFileSync(rest[0], 'utf8'))[rest[1]];
     if (!hash) {
@@ -142,6 +160,6 @@ if (isCli) {
     }
     process.stdout.write(hash);
   } else {
-    fail('Usage: node plan.mjs launch|world|locate|updates|state|hash');
+    fail('Usage: node plan.mjs launch|world|locate|updates|state|hash|link-name');
   }
 }

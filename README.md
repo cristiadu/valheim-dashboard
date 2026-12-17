@@ -28,16 +28,17 @@ dedicated server from Steam. CI publishes that zip, plus `dashboard.zip` and `ev
 `main` that changes the dashboard, its packages, or the plugin
 ([`.github/workflows/release-packages.yml`](.github/workflows/release-packages.yml)).
 
-The world is not in that download. Double-click `install.cmd`. The setup window asks for the zip of the
-Valheim server folder. The dedicated server stays in
-`C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated server`. The installer copies the event log
-plugin to `BepInEx\plugins\ValheimDashboard.EventLog.dll` there, which is the only folder the dedicated server
-loads it from, and unpacks the server folder into `C:\Valheim Server` with the same files and structure. The
-world in that folder is the one the server starts. A shortcut on the desktop starts that server and the dashboard.
+The world is not in that download. Double-click `Valheim Dashboard Setup`. Windows asks for administrator
+permission, then the setup window asks for the zip of the Valheim server folder, a friends' link name, and a
+zrok account token from [myzrok.io](https://myzrok.io). The token is only needed the first time. The dedicated
+server stays in `C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated server`. The installer copies
+the event log plugin to `BepInEx\plugins\ValheimDashboard.EventLog.dll` there, which is the only folder the
+dedicated server loads it from, and unpacks the server folder into `C:\Valheim Server` with the same files and
+structure. The world in that folder is the one the server starts. A shortcut on the desktop starts that server,
+the dashboard, and the zrok link.
 
-The dashboard listens on this PC at `http://127.0.0.1:3000`. To open it from a phone or another PC, point a
-tunnel at that address. Tools that do that: Cloudflare Tunnel (`cloudflared`), Tailscale, ngrok, and playit.gg.
-Someone who arrives through a tunnel types the Valheim server password.
+The dashboard listens on this PC at `http://127.0.0.1:3000`. Friends open `https://cotil-longhouse.shares.zrok.io`
+(or the link name chosen in setup). Someone who arrives through zrok types the Valheim server password.
 
 The shortcut checks the release every 5 minutes. A new `dashboard.zip` restarts the dashboard. A new
 `event-log.zip` is copied into that same `BepInEx\plugins` folder when nobody is online. Both downloads are
