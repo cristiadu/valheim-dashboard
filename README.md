@@ -23,8 +23,8 @@ first check builds the dashboard once and records the plugin already installed. 
 ## Install the package
 
 The [latest release](https://github.com/cristiadu/valheim-dashboard/releases/latest) has `ValheimDashboard-Setup.zip`.
-Downloading it needs no GitHub account. You need [Node.js](https://nodejs.org) 26 or newer, and the Valheim
-dedicated server from Steam. CI publishes that zip, plus `dashboard.zip` and `event-log.zip`, on each push to
+Downloading it needs no GitHub account. You need [Node.js](https://nodejs.org) 26 or newer. If the Valheim
+dedicated server tool is not installed, setup opens that install in Steam. If Steam is not on the PC, setup says to install Steam first. CI publishes that zip, plus `dashboard.zip` and `event-log.zip`, on each push to
 `main` that changes the dashboard, its packages, or the plugin
 ([`.github/workflows/release-packages.yml`](.github/workflows/release-packages.yml)).
 
@@ -32,7 +32,7 @@ The world is not in that download. Before you zip the server folder for someone 
 token in a file named `zrok-token.txt` in that folder, one line and nothing else. That zip is the one you hand
 over. The public GitHub download does not contain the token. Double-click `Valheim Dashboard Setup`. Windows
 asks for administrator permission, then the setup window asks for the server folder zip and a friends' link
-name. It reads `zrok-token.txt` from that zip, enables zrok, and removes the file from `C:\Valheim Server`.
+name. It reads `zrok-token.txt` from that zip. When zrok is already enabled, that account stays. The first time, it enables the token from the file, then removes the file from `C:\Valheim Server`.
 The dedicated
 server stays in `C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated server`. The installer copies
 the event log plugin to `BepInEx\plugins\ValheimDashboard.EventLog.dll` there, which is the only folder the
@@ -42,6 +42,8 @@ the dashboard, and the zrok link.
 
 The dashboard listens on this PC at `http://127.0.0.1:3000`. Friends open `https://cotil-longhouse.shares.zrok.io`
 (or the link name chosen in setup). Someone who arrives through zrok types the Valheim server password.
+
+Double-click `installer/bundle.cmd`, paste the account token from [myzrok.io](https://myzrok.io), and click Create zip. That writes `ValheimDashboard.zip` on the desktop, with the setup program and this PC's server folder.
 
 The shortcut checks the release every 5 minutes. A new `dashboard.zip` restarts the dashboard. A new
 `event-log.zip` is copied into that same `BepInEx\plugins` folder when nobody is online. Both downloads are

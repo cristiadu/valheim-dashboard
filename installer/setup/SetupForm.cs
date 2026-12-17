@@ -1,0 +1,252 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Text;
+using System.Windows.Forms;
+
+namespace ValheimDashboard.Setup
+{
+  internal sealed class SetupForm : Form
+  {
+    readonly TextBox zipBox = new TextBox();
+    readonly TextBox nameBox = new TextBox();
+    readonly Button installButton = new Button();
+    readonly ProgressBar pluginBar = new ProgressBar();
+    readonly ProgressBar dashboardBar = new ProgressBar();
+    readonly ProgressBar zrokBar = new ProgressBar();
+    readonly CheckBox runBox = new CheckBox();
+    readonly Button finishButton = new Button();
+    readonly LinkLabel localLink = new LinkLabel();
+    readonly LinkLabel shareLink = new LinkLabel();
+    readonly StringBuilder errors = new StringBuilder();
+    Process process;
+
+    public SetupForm()
+    {
+      Text = "Valheim Dashboard Setup";
+      FormBorderStyle = FormBorderStyle.FixedDialog;
+      MaximizeBox = false;
+      MinimizeBox = false;
+      StartPosition = FormStartPosition.CenterScreen;
+      ClientSize = new Size(520, 460);
+      Font = new Font("Segoe UI", 9F);
+      var iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "setup.ico");
+      if (File.Exists(iconPath))
+      {
+        try { Icon = new Icon(iconPath); }
+        catch (ArgumentException) { }
+      }
+
+      var header = new Panel { Dock = DockStyle.Top, Height = 72, BackColor = Color.FromArgb(27, 54, 42) };
+      header.Controls.Add(new Label
+      {
+        Text = "Valheim Dashboard",
+        Font = new Font("Segoe UI", 16F),
+        ForeColor = Color.White,
+        BackColor = header.BackColor,
+        AutoSize = true,
+        Location = new Point(20, 12)
+      });
+      header.Controls.Add(new Label
+      {
+        Text = "Install the dashboard for the dedicated server on this PC",
+        ForeColor = Color.FromArgb(198, 214, 204),
+        BackColor = header.BackColor,
+        AutoSize = true,
+        Location = new Point(22, 44)
+      });
+
+      var footer = new Panel { Dock = DockStyle.Bottom, Height = 56, BackColor = Color.FromArgb(245, 245, 245) };
+      installButton.Text = "Install";
+      installButton.Enabled = false;
+      installButton.Size = new Size(96, 30);
+      installButton.Location = new Point(308, 13);
+      installButton.Click += InstallClick;
+      finishButton.Text = "Finish";
+      finishButton.Size = new Size(96, 30);
+      finishButton.Location = new Point(404, 13);
+      finishButton.Enabled = false;
+      finishButton.Click += FinishClick;
+      footer.Controls.Add(installButton);
+      footer.Controls.Add(finishButton);
+
+      var body = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
+      body.Controls.Add(LabelAt("Valheim server folder (.zip)", 20, 12));
+      zipBox.Location = new Point(20, 34);
+      zipBox.Size = new Size(360, 23);
+      zipBox.TextChanged += RefreshInstall;
+      var browse = new Button { Text = "Browse...", Location = new Point(388, 32), Size = new Size(112, 27) };
+      browse.Click += BrowseClick;
+      body.Controls.Add(LabelAt("Friends' link name", 20, 68));
+      nameBox.Text = "cotil-longhouse";
+      nameBox.Location = new Point(20, 90);
+      nameBox.Size = new Size(480, 23);
+      nameBox.TextChanged += RefreshInstall;
+      AddStep(body, "1. Install the plugin", pluginBar, 124);
+      AddStep(body, "2. Install the dashboard", dashboardBar, 176);
+      AddStep(body, "3. Set up zrok", zrokBar, 228);
+      runBox.Text = "Start the server and the dashboard";
+      runBox.AutoSize = true;
+      runBox.Enabled = false;
+      runBox.Location = new Point(20, 286);
+      localLink.Text = "http://127.0.0.1:3000";
+      localLink.AutoSize = true;
+      localLink.Location = new Point(20, 314);
+      localLink.LinkClicked += (sender, args) => Process.Start(localLink.Text);
+      shareLink.AutoSize = true;
+      shareLink.Location = new Point(20, 336);
+      shareLink.Visible = false;
+      shareLink.LinkClicked += (sender, args) => Process.Start(shareLink.Text);
+      body.Controls.AddRange(new Control[] { zipBox, browse, nameBox, runBox, localLink, shareLink });
+
+      Controls.Add(body);
+      Controls.Add(header);
+      Controls.Add(footer);
+      AcceptButton = installButton;
+      FormClosing += OnFormClosing;
+    }
+
+    static Label LabelAt(string text, int x, int y)
+    {
+      return new Label { Text = text, AutoSize = true, Location = new Point(x, y) };
+    }
+
+    static void AddStep(Control parent, string caption, ProgressBar bar, int y)
+    {
+      parent.Controls.Add(new Label { Text = caption, AutoSize = true, Location = new Point(20, y) });
+      bar.Location = new Point(20, y + 20);
+      bar.Size = new Size(480, 18);
+      bar.Maximum = 100;
+      parent.Controls.Add(bar);
+    }
+
+    void BrowseClick(object sender, EventArgs args)
+    {
+      using (var dialog = new OpenFileDialog())
+      {
+        dialog.Filter = "Zip files (*.zip)|*.zip";
+        dialog.Title = "Valheim server folder";
+        dialog.CheckFileExists = true;
+        var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        if (Directory.Exists(downloads)) dialog.InitialDirectory = downloads;
+        if (dialog.ShowDialog(this) == DialogResult.OK) zipBox.Text = dialog.FileName;
+      }
+    }
+
+    void RefreshInstall(object sender, EventArgs args)
+    {
+      installButton.Enabled = zipBox.Text.Length > 0 && File.Exists(zipBox.Text) && nameBox.Text.Trim().Length > 0;
+    }
+
+    void InstallClick(object sender, EventArgs args)
+    {
+      if (!File.Exists(zipBox.Text) || nameBox.Text.Trim().Length == 0) return;
+      if (nameBox.Text.IndexOf('"') >= 0)
+      {
+        MessageBox.Show(this, "Use a short link name: letters, digits and dashes.", Text);
+        return;
+      }
+      installButton.Enabled = false;
+      finishButton.Enabled = false;
+      runBox.Enabled = false;
+      pluginBar.Value = 0;
+      dashboardBar.Value = 0;
+      zrokBar.Value = 0;
+      errors.Clear();
+
+      var folder = AppDomain.CurrentDomain.BaseDirectory;
+      var script = Path.Combine(folder, "install.ps1");
+      var start = new ProcessStartInfo
+      {
+        FileName = "powershell.exe",
+        Arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -ServerZip \"" + zipBox.Text
+          + "\" -LinkName \"" + nameBox.Text.Trim() + "\" -Setup",
+        WorkingDirectory = folder,
+        UseShellExecute = false,
+        CreateNoWindow = true,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true
+      };
+      process = new Process { StartInfo = start, EnableRaisingEvents = true };
+      process.OutputDataReceived += OnOutput;
+      process.ErrorDataReceived += OnError;
+      process.Exited += OnExited;
+      process.Start();
+      process.BeginOutputReadLine();
+      process.BeginErrorReadLine();
+    }
+
+    void OnOutput(object sender, DataReceivedEventArgs args)
+    {
+      if (args.Data == null) return;
+      if (args.Data.StartsWith("link:", StringComparison.Ordinal))
+      {
+        var name = args.Data.Substring(5).Trim();
+        BeginInvoke(new Action(() =>
+        {
+          shareLink.Text = "https://" + name + ".shares.zrok.io";
+          shareLink.Visible = true;
+        }));
+        return;
+      }
+      if (!args.Data.StartsWith("step:", StringComparison.Ordinal)) return;
+      var step = args.Data.Substring(5).Trim();
+      BeginInvoke(new Action(() => ApplyStep(step)));
+    }
+
+    void ApplyStep(string step)
+    {
+      if (step == "plugin") pluginBar.Value = 40;
+      else if (step == "dashboard") { pluginBar.Value = 100; dashboardBar.Value = 40; }
+      else if (step == "zrok") { pluginBar.Value = 100; dashboardBar.Value = 100; zrokBar.Value = 40; }
+      else if (step == "done") { pluginBar.Value = 100; dashboardBar.Value = 100; zrokBar.Value = 100; }
+    }
+
+    void OnError(object sender, DataReceivedEventArgs args)
+    {
+      if (!string.IsNullOrWhiteSpace(args.Data)) errors.AppendLine(args.Data);
+    }
+
+    void OnExited(object sender, EventArgs args)
+    {
+      var code = process.ExitCode;
+      var message = errors.ToString().Trim();
+      BeginInvoke(new Action(() =>
+      {
+        if (code == 0)
+        {
+          ApplyStep("done");
+          runBox.Enabled = true;
+          finishButton.Enabled = true;
+          AcceptButton = finishButton;
+          return;
+        }
+        installButton.Enabled = true;
+        MessageBox.Show(this, message.Length == 0 ? "Setup stopped." : message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+      }));
+    }
+
+    void FinishClick(object sender, EventArgs args)
+    {
+      if (runBox.Checked)
+      {
+        var shortcut = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "Valheim Server.lnk");
+        if (File.Exists(shortcut))
+        {
+          Process.Start(new ProcessStartInfo { FileName = "explorer.exe", Arguments = "\"" + shortcut + "\"" });
+        }
+      }
+      Close();
+    }
+
+    void OnFormClosing(object sender, FormClosingEventArgs args)
+    {
+      if (process != null && !process.HasExited)
+      {
+        try { process.Kill(); }
+        catch (InvalidOperationException) { }
+      }
+    }
+  }
+}

@@ -1,0 +1,207 @@
+<#
+.SYNOPSIS
+  Zips this PC's Valheim server folder, your zrok token, and the setup program into one file to hand to someone.
+
+.EXAMPLE
+  Double-click bundle.cmd. Paste the account token from myzrok.io, then click Create zip.
+#>
+param(
+  [string]$ServerDir = 'C:\Valheim Server',
+  [string]$InstallerZip = (Join-Path $PSScriptRoot 'dist\ValheimDashboard-Setup.zip'),
+  [string]$TokenFile,
+  [string]$ZrokToken,
+  [string]$OutFile = (Join-Path ([Environment]::GetFolderPath('Desktop')) 'ValheimDashboard.zip')
+)
+
+$ErrorActionPreference = 'Stop'
+
+function Hide-BundleConsole {
+  if (-not ('BundleWindow.Native' -as [type])) {
+    Add-Type -Namespace BundleWindow -Name Native -MemberDefinition @'
+      [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+      public static extern IntPtr GetConsoleWindow();
+      [System.Runtime.InteropServices.DllImport("user32.dll")]
+      public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+'@
+  }
+  $console = [BundleWindow.Native]::GetConsoleWindow()
+  if ($console -ne [IntPtr]::Zero) { [void][BundleWindow.Native]::ShowWindow($console, 0) }
+}
+
+function New-HandoffZip([string]$ServerDir, [string]$InstallerZip, [string]$ZrokToken, [string]$OutFile) {
+  if (-not $ZrokToken) { throw 'Paste the account token from myzrok.io.' }
+  foreach ($path in @($ServerDir, $InstallerZip)) {
+    if (-not (Test-Path -LiteralPath $path)) { throw "Missing $path" }
+  }
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $stage = Join-Path $env:TEMP ("valheim-bundle-" + [guid]::NewGuid().ToString('n'))
+  $serverCopy = Join-Path $stage 'server'
+  New-Item -ItemType Directory -Force -Path $serverCopy | Out-Null
+  try {
+    [IO.Compression.ZipFile]::ExtractToDirectory($InstallerZip, $stage)
+    & robocopy $ServerDir $serverCopy /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "Could not copy $ServerDir (robocopy $LASTEXITCODE)." }
+    $global:LASTEXITCODE = 0
+    [IO.File]::WriteAllText((Join-Path $serverCopy 'zrok-token.txt'), $ZrokToken.Trim(), [Text.UTF8Encoding]::new($false))
+    [IO.Compression.ZipFile]::CreateFromDirectory($serverCopy, (Join-Path $stage 'server.zip'))
+    Remove-Item $serverCopy -Recurse -Force
+    $outParent = Split-Path -Parent $OutFile
+    if ($outParent) { New-Item -ItemType Directory -Force -Path $outParent | Out-Null }
+    if (Test-Path -LiteralPath $OutFile) { Remove-Item -LiteralPath $OutFile -Force }
+    [IO.Compression.ZipFile]::CreateFromDirectory($stage, $OutFile)
+    Write-Host "Wrote $OutFile"
+  } finally {
+    Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
+  }
+}
+
+function Show-BundleForm([string]$ServerDir, [string]$InstallerZip, [string]$OutFile) {
+  $script:bundleInstallerZip = $InstallerZip
+  $script:bundleOutFile = $OutFile
+  Add-Type -AssemblyName System.Windows.Forms
+  Add-Type -AssemblyName System.Drawing
+  [System.Windows.Forms.Application]::EnableVisualStyles()
+  try { Hide-BundleConsole } catch { }
+
+  $form = New-Object System.Windows.Forms.Form
+  $form.Text = 'Package Valheim Dashboard'
+  $form.FormBorderStyle = 'FixedDialog'
+  $form.MaximizeBox = $false
+  $form.MinimizeBox = $false
+  $form.StartPosition = 'CenterScreen'
+  $form.ClientSize = New-Object System.Drawing.Size(520, 300)
+  $form.Font = New-Object System.Drawing.Font('Segoe UI', 9)
+  $form.BackColor = [System.Drawing.Color]::White
+  $iconPath = Join-Path $PSScriptRoot 'setup\package.ico'
+  if (Test-Path -LiteralPath $iconPath) {
+    try { $form.Icon = New-Object System.Drawing.Icon $iconPath } catch { }
+  }
+
+  $header = New-Object System.Windows.Forms.Panel
+  $header.Dock = 'Top'
+  $header.Height = 72
+  $header.BackColor = [System.Drawing.Color]::FromArgb(27, 54, 42)
+  $title = New-Object System.Windows.Forms.Label
+  $title.Text = 'Package Valheim Dashboard'
+  $title.Font = New-Object System.Drawing.Font('Segoe UI', 16)
+  $title.ForeColor = [System.Drawing.Color]::White
+  $title.BackColor = $header.BackColor
+  $title.AutoSize = $true
+  $title.Location = New-Object System.Drawing.Point(20, 12)
+  $subtitle = New-Object System.Windows.Forms.Label
+  $subtitle.Text = 'Zip this PC''s server and the setup program for someone else'
+  $subtitle.ForeColor = [System.Drawing.Color]::FromArgb(198, 214, 204)
+  $subtitle.BackColor = $header.BackColor
+  $subtitle.AutoSize = $true
+  $subtitle.Location = New-Object System.Drawing.Point(22, 44)
+  $header.Controls.AddRange(@($title, $subtitle))
+
+  $footer = New-Object System.Windows.Forms.Panel
+  $footer.Dock = 'Bottom'
+  $footer.Height = 56
+  $footer.BackColor = [System.Drawing.Color]::FromArgb(245, 245, 245)
+  $create = New-Object System.Windows.Forms.Button
+  $create.Text = 'Create zip'
+  $create.Enabled = $false
+  $create.Location = New-Object System.Drawing.Point(300, 13)
+  $create.Size = New-Object System.Drawing.Size(104, 30)
+  $cancel = New-Object System.Windows.Forms.Button
+  $cancel.Text = 'Cancel'
+  $cancel.Location = New-Object System.Drawing.Point(412, 13)
+  $cancel.Size = New-Object System.Drawing.Size(88, 30)
+  $cancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+  $footer.Controls.AddRange(@($create, $cancel))
+
+  $body = New-Object System.Windows.Forms.Panel
+  $body.Dock = 'Fill'
+  $serverLabel = New-Object System.Windows.Forms.Label
+  $serverLabel.Text = 'Server folder'
+  $serverLabel.AutoSize = $true
+  $serverLabel.Location = New-Object System.Drawing.Point(20, 16)
+  $serverBox = New-Object System.Windows.Forms.TextBox
+  $serverBox.Text = $ServerDir
+  $serverBox.Location = New-Object System.Drawing.Point(20, 38)
+  $serverBox.Size = New-Object System.Drawing.Size(360, 23)
+  $browse = New-Object System.Windows.Forms.Button
+  $browse.Text = 'Browse...'
+  $browse.Location = New-Object System.Drawing.Point(388, 36)
+  $browse.Size = New-Object System.Drawing.Size(112, 27)
+  $tokenLabel = New-Object System.Windows.Forms.Label
+  $tokenLabel.Text = 'zrok account token'
+  $tokenLabel.AutoSize = $true
+  $tokenLabel.Location = New-Object System.Drawing.Point(20, 74)
+  $tokenBox = New-Object System.Windows.Forms.TextBox
+  $tokenBox.UseSystemPasswordChar = $true
+  $tokenBox.Location = New-Object System.Drawing.Point(20, 96)
+  $tokenBox.Size = New-Object System.Drawing.Size(360, 23)
+  $openSite = New-Object System.Windows.Forms.LinkLabel
+  $openSite.Text = 'Open myzrok.io'
+  $openSite.AutoSize = $true
+  $openSite.Location = New-Object System.Drawing.Point(388, 100)
+  $hint = New-Object System.Windows.Forms.Label
+  $hint.Text = "Paste one line from myzrok.io. The zip is saved on your desktop as ValheimDashboard.zip."
+  $hint.Location = New-Object System.Drawing.Point(20, 128)
+  $hint.Size = New-Object System.Drawing.Size(480, 36)
+  $body.Controls.AddRange(@($serverLabel, $serverBox, $browse, $tokenLabel, $tokenBox, $openSite, $hint))
+
+  $form.Controls.AddRange(@($body, $header, $footer))
+  $form.AcceptButton = $create
+  $form.CancelButton = $cancel
+  $script:bundleUi = @{ Form = $form; ServerBox = $serverBox; TokenBox = $tokenBox; Create = $create }
+
+  $browse.Add_Click({
+    $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
+    $dialog.Description = 'Valheim server folder'
+    $current = $script:bundleUi.ServerBox.Text
+    if ($current -and (Test-Path -LiteralPath $current)) { $dialog.SelectedPath = $current }
+    if ($dialog.ShowDialog($script:bundleUi.Form) -eq [System.Windows.Forms.DialogResult]::OK) {
+      $script:bundleUi.ServerBox.Text = $dialog.SelectedPath
+    }
+  })
+  $openSite.Add_LinkClicked({ Start-Process 'https://myzrok.io' })
+  $refresh = {
+    $ui = $script:bundleUi
+    $hasServer = $ui.ServerBox.Text -and (Test-Path -LiteralPath $ui.ServerBox.Text)
+    $ui.Create.Enabled = [bool]($hasServer -and $ui.TokenBox.Text.Trim())
+  }
+  $serverBox.Add_TextChanged($refresh)
+  $tokenBox.Add_TextChanged($refresh)
+  & $refresh
+  $create.Add_Click({
+    $ui = $script:bundleUi
+    if (-not $ui.TokenBox.Text.Trim()) { return }
+    if (-not $ui.ServerBox.Text -or -not (Test-Path -LiteralPath $ui.ServerBox.Text)) { return }
+    $ui.Create.Enabled = $false
+    $ui.Form.UseWaitCursor = $true
+    $ui.Form.Refresh()
+    try {
+      New-HandoffZip $ui.ServerBox.Text $script:bundleInstallerZip $ui.TokenBox.Text.Trim() $script:bundleOutFile
+      [void][System.Windows.Forms.MessageBox]::Show("Saved $OutFile", 'Package Valheim Dashboard')
+      $ui.Form.DialogResult = [System.Windows.Forms.DialogResult]::OK
+    } catch {
+      $ui.Form.UseWaitCursor = $false
+      $ui.Create.Enabled = $true
+      [void][System.Windows.Forms.MessageBox]::Show($_.Exception.Message, 'Package Valheim Dashboard')
+    }
+  })
+
+  $answer = $form.ShowDialog()
+  if ($answer -ne [System.Windows.Forms.DialogResult]::OK) { return $false }
+  return $true
+}
+
+if (-not $ZrokToken -and -not $TokenFile) {
+  $besideServer = Join-Path $ServerDir 'zrok-token.txt'
+  if (Test-Path -LiteralPath $besideServer) { $TokenFile = $besideServer }
+  elseif ($env:ZROK_TOKEN) { $ZrokToken = $env:ZROK_TOKEN }
+}
+
+if ($PSBoundParameters.ContainsKey('TokenFile') -or $PSBoundParameters.ContainsKey('ZrokToken') -or $TokenFile -or $ZrokToken) {
+  if (-not $ZrokToken) {
+    $ZrokToken = [IO.File]::ReadAllText($TokenFile).Trim().TrimStart([char]0xFEFF)
+  }
+  New-HandoffZip $ServerDir $InstallerZip $ZrokToken $OutFile
+  return
+}
+
+[void](Show-BundleForm $ServerDir $InstallerZip $OutFile)

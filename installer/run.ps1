@@ -1,10 +1,6 @@
 <#
 .SYNOPSIS
-  Starts the dedicated server and the dashboard on this PC, shares the dashboard with zrok, then keeps the
-  dashboard and the event log plugin in sync with the packages on the public GitHub release.
-
-.EXAMPLE
-  .\run.ps1
+  Starts the dedicated server, the dashboard, and the zrok share, then keeps the public release packages current.
 #>
 param(
   # All starts the server, the dashboard and the zrok link, then checks the release. The other values are one window each.
@@ -219,7 +215,6 @@ function Start-LinkLoop {
   $Host.UI.RawUI.WindowTitle = 'Valheim dashboard link (zrok)'
   $log = Join-Path $InstallDir 'zrok.log'
   while ($true) {
-    # A share left from an earlier run keeps the name, and zrok then refuses it. With no zrok running, that share is stale.
     if (-not (Get-Process -Name 'zrok2' -ErrorAction SilentlyContinue)) {
       & cmd.exe /c "`"$Zrok`" delete share public:$LinkName >nul 2>&1" | Out-Null
     }
