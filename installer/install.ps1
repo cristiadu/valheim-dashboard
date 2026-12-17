@@ -160,7 +160,7 @@ function Show-SetupForm {
   $tokenBox.Location = New-Object System.Drawing.Point(20, 154)
   $tokenBox.Size = New-Object System.Drawing.Size(480, 23)
   $hint = New-Object System.Windows.Forms.Label
-  $hint.Text = 'From myzrok.io. Leave the token blank when zrok is already enabled on this PC.'
+  $hint.Text = 'Leave this blank. Put zrok-token.txt in the server folder zip, or leave it blank when this PC is already enabled.'
   $hint.Location = New-Object System.Drawing.Point(20, 182)
   $hint.Size = New-Object System.Drawing.Size(480, 32)
   $steps = New-Object System.Windows.Forms.Label
@@ -433,9 +433,15 @@ if (Test-Path $sums) {
   Invoke-Plan @('state', $sums, (Join-Path $InstallDir 'package-state.json')) | Out-Null
 }
 
+# The host's token rides in the private server-folder zip, not in the public GitHub download.
+$tokenFile = Join-Path $SaveDir 'zrok-token.txt'
+if (-not $ZrokToken -and (Test-Path -LiteralPath $tokenFile)) {
+  $ZrokToken = [IO.File]::ReadAllText($tokenFile).Trim().TrimStart([char]0xFEFF)
+}
 if ($script:Interactive -or $ZrokToken) {
   $LinkName = "$(Invoke-Plan @('link-name', $LinkName))".Trim()
   Install-ZrokShare $ZrokToken $LinkName
+  if (Test-Path -LiteralPath $tokenFile) { Remove-Item -LiteralPath $tokenFile -Force }
   [IO.File]::WriteAllText((Join-Path $InstallDir 'link-name.txt'), $LinkName, [Text.UTF8Encoding]::new($false))
 }
 

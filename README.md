@@ -28,9 +28,12 @@ dedicated server from Steam. CI publishes that zip, plus `dashboard.zip` and `ev
 `main` that changes the dashboard, its packages, or the plugin
 ([`.github/workflows/release-packages.yml`](.github/workflows/release-packages.yml)).
 
-The world is not in that download. Double-click `Valheim Dashboard Setup`. Windows asks for administrator
-permission, then the setup window asks for the zip of the Valheim server folder, a friends' link name, and a
-zrok account token from [myzrok.io](https://myzrok.io). The token is only needed the first time. The dedicated
+The world is not in that download. Before you zip the server folder for someone else, put your zrok account
+token in a file named `zrok-token.txt` in that folder, one line and nothing else. That zip is the one you hand
+over. The public GitHub download does not contain the token. Double-click `Valheim Dashboard Setup`. Windows
+asks for administrator permission, then the setup window asks for the server folder zip and a friends' link
+name. It reads `zrok-token.txt` from that zip, enables zrok, and removes the file from `C:\Valheim Server`.
+The dedicated
 server stays in `C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated server`. The installer copies
 the event log plugin to `BepInEx\plugins\ValheimDashboard.EventLog.dll` there, which is the only folder the
 dedicated server loads it from, and unpacks the server folder into `C:\Valheim Server` with the same files and
