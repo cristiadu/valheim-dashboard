@@ -65,7 +65,7 @@ function Show-SetupForm {
   Add-Type -AssemblyName System.Drawing
   if (-not ('SetupWindow.Native' -as [type])) {
     Add-Type -Namespace SetupWindow -Name Native -MemberDefinition @'
-      [System.Runtime.InteropServices.DllImport("user32.dll")]
+      [System.Runtime.InteropServices.DllImport("kernel32.dll")]
       public static extern IntPtr GetConsoleWindow();
       [System.Runtime.InteropServices.DllImport("user32.dll")]
       public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
@@ -168,13 +168,15 @@ function Show-SetupForm {
   })
   $form.Add_Shown({
     $shown = $script:setupUi
-    # Cue text so the file box does not look like a blank control. 0x1501 is EM_SETCUEBANNER.
-    [void][SetupWindow.Native]::SendMessage($shown.ZipBox.Handle, 0x1501, [IntPtr]1, 'Choose a .zip file')
-    $shown.Form.Activate()
-    $shown.Form.Update()
-    $console = [SetupWindow.Native]::GetConsoleWindow()
-    if ($console -ne [IntPtr]::Zero) { [void][SetupWindow.Native]::ShowWindow($console, 0) }
-    $shown.Form.Activate()
+    try {
+      # Cue text so the file box does not look like a blank control. 0x1501 is EM_SETCUEBANNER.
+      [void][SetupWindow.Native]::SendMessage($shown.ZipBox.Handle, 0x1501, [IntPtr]1, 'Choose a .zip file')
+      $console = [SetupWindow.Native]::GetConsoleWindow()
+      if ($console -ne [IntPtr]::Zero) { [void][SetupWindow.Native]::ShowWindow($console, 0) }
+      $shown.Form.Activate()
+    } catch {
+      $shown.Form.Activate()
+    }
   })
 
   $answer = $form.ShowDialog()
