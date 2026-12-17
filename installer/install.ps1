@@ -63,6 +63,16 @@ function Test-Administrator {
 function Show-SetupForm {
   Add-Type -AssemblyName System.Windows.Forms
   Add-Type -AssemblyName System.Drawing
+  if (-not ('SetupWindow.Native' -as [type])) {
+    Add-Type -Namespace SetupWindow -Name Native -MemberDefinition @'
+      [System.Runtime.InteropServices.DllImport("user32.dll")]
+      public static extern IntPtr GetConsoleWindow();
+      [System.Runtime.InteropServices.DllImport("user32.dll")]
+      public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+      [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+      public static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, string lParam);
+'@
+  }
   [System.Windows.Forms.Application]::EnableVisualStyles()
   $script:chosenZip = $null
 
@@ -72,63 +82,101 @@ function Show-SetupForm {
   $form.MaximizeBox = $false
   $form.MinimizeBox = $false
   $form.StartPosition = 'CenterScreen'
-  $form.ClientSize = New-Object System.Drawing.Size(560, 300)
+  $form.ClientSize = New-Object System.Drawing.Size(520, 332)
   $form.Font = New-Object System.Drawing.Font('Segoe UI', 9)
+  $form.BackColor = [System.Drawing.Color]::White
 
-  $heading = New-Object System.Windows.Forms.Label
-  $heading.Text = 'Install the Valheim dashboard'
-  $heading.Font = New-Object System.Drawing.Font('Segoe UI', 14)
-  $heading.AutoSize = $true
-  $heading.Location = New-Object System.Drawing.Point(24, 20)
+  $header = New-Object System.Windows.Forms.Panel
+  $header.Dock = 'Top'
+  $header.Height = 78
+  $header.BackColor = [System.Drawing.Color]::FromArgb(27, 54, 42)
+  $title = New-Object System.Windows.Forms.Label
+  $title.Text = 'Valheim Dashboard'
+  $title.Font = New-Object System.Drawing.Font('Segoe UI', 16)
+  $title.ForeColor = [System.Drawing.Color]::White
+  $title.BackColor = $header.BackColor
+  $title.AutoSize = $true
+  $title.Location = New-Object System.Drawing.Point(20, 14)
+  $subtitle = New-Object System.Windows.Forms.Label
+  $subtitle.Text = 'Install the dashboard for the dedicated server on this PC'
+  $subtitle.ForeColor = [System.Drawing.Color]::FromArgb(198, 214, 204)
+  $subtitle.BackColor = $header.BackColor
+  $subtitle.AutoSize = $true
+  $subtitle.Location = New-Object System.Drawing.Point(22, 46)
+  $header.Controls.AddRange(@($title, $subtitle))
 
-  $body = New-Object System.Windows.Forms.Label
-  $body.Text = "Choose the zip of the Valheim server folder. The dedicated server stays in its Steam folder. The event log plugin is copied into BepInEx\plugins, and this zip is unpacked to C:\Valheim Server. A shortcut is added to the desktop."
-  $body.MaximumSize = New-Object System.Drawing.Size(512, 0)
-  $body.AutoSize = $true
-  $body.Location = New-Object System.Drawing.Point(24, 58)
+  $footer = New-Object System.Windows.Forms.Panel
+  $footer.Dock = 'Bottom'
+  $footer.Height = 56
+  $footer.BackColor = [System.Drawing.Color]::FromArgb(245, 245, 245)
+  $install = New-Object System.Windows.Forms.Button
+  $install.Text = 'Install'
+  $install.Enabled = $false
+  $install.Location = New-Object System.Drawing.Point(308, 13)
+  $install.Size = New-Object System.Drawing.Size(96, 30)
+  $cancel = New-Object System.Windows.Forms.Button
+  $cancel.Text = 'Cancel'
+  $cancel.Location = New-Object System.Drawing.Point(412, 13)
+  $cancel.Size = New-Object System.Drawing.Size(88, 30)
+  $cancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+  $footer.Controls.AddRange(@($install, $cancel))
 
+  $body = New-Object System.Windows.Forms.Panel
+  $body.Dock = 'Fill'
+  $body.BackColor = [System.Drawing.Color]::White
   $zipLabel = New-Object System.Windows.Forms.Label
   $zipLabel.Text = 'Valheim server folder (.zip)'
   $zipLabel.AutoSize = $true
-  $zipLabel.Location = New-Object System.Drawing.Point(24, 168)
-
+  $zipLabel.Location = New-Object System.Drawing.Point(20, 16)
   $zipBox = New-Object System.Windows.Forms.TextBox
-  $zipBox.Location = New-Object System.Drawing.Point(24, 190)
-  $zipBox.Size = New-Object System.Drawing.Size(400, 23)
-
+  $zipBox.Location = New-Object System.Drawing.Point(20, 40)
+  $zipBox.Size = New-Object System.Drawing.Size(360, 23)
   $browse = New-Object System.Windows.Forms.Button
   $browse.Text = 'Browse...'
-  $browse.Location = New-Object System.Drawing.Point(432, 188)
-  $browse.Size = New-Object System.Drawing.Size(104, 27)
+  $browse.Location = New-Object System.Drawing.Point(388, 38)
+  $browse.Size = New-Object System.Drawing.Size(112, 27)
+  $steps = New-Object System.Windows.Forms.Label
+  $steps.Text = "This setup will:`r`n`r`n    Copy the event log plugin into the Steam dedicated server's BepInEx\plugins folder.`r`n    Unpack the zip above into C:\Valheim Server and select the world inside it.`r`n    Put a Valheim Dashboard shortcut on the desktop. It listens on this PC only."
+  $steps.Location = New-Object System.Drawing.Point(20, 84)
+  $steps.Size = New-Object System.Drawing.Size(480, 96)
+  $body.Controls.AddRange(@($zipLabel, $zipBox, $browse, $steps))
+
+  # Fill is added first so the header and footer keep their strips.
+  $form.Controls.AddRange(@($body, $header, $footer))
+  $form.AcceptButton = $install
+  $form.CancelButton = $cancel
+  $script:setupUi = @{ Form = $form; ZipBox = $zipBox; Install = $install }
+
   $browse.Add_Click({
     $dialog = New-Object System.Windows.Forms.OpenFileDialog
     $dialog.Filter = 'Zip files (*.zip)|*.zip'
     $dialog.Title = 'Valheim server folder'
-    if ($dialog.ShowDialog() -eq 'OK') { $zipBox.Text = $dialog.FileName }
-  }.GetNewClosure())
-
-  $install = New-Object System.Windows.Forms.Button
-  $install.Text = 'Install'
-  $install.Location = New-Object System.Drawing.Point(336, 248)
-  $install.Size = New-Object System.Drawing.Size(96, 28)
-  $install.Add_Click({
-    if (-not (Test-Path -LiteralPath $zipBox.Text)) {
-      [void][System.Windows.Forms.MessageBox]::Show('Choose the zip of the Valheim server folder.', 'Valheim Dashboard Setup')
-      return
+    $dialog.CheckFileExists = $true
+    $downloads = Join-Path $env:USERPROFILE 'Downloads'
+    if (Test-Path $downloads) { $dialog.InitialDirectory = $downloads }
+    if ($dialog.ShowDialog($script:setupUi.Form) -eq [System.Windows.Forms.DialogResult]::OK) {
+      $script:setupUi.ZipBox.Text = $dialog.FileName
     }
-    $script:chosenZip = $zipBox.Text
-    $form.DialogResult = [System.Windows.Forms.DialogResult]::OK
-  }.GetNewClosure())
+  })
+  $zipBox.Add_TextChanged({
+    $script:setupUi.Install.Enabled = Test-Path -LiteralPath $script:setupUi.ZipBox.Text
+  })
+  $install.Add_Click({
+    if (-not (Test-Path -LiteralPath $script:setupUi.ZipBox.Text)) { return }
+    $script:chosenZip = $script:setupUi.ZipBox.Text
+    $script:setupUi.Form.DialogResult = [System.Windows.Forms.DialogResult]::OK
+  })
+  $form.Add_Shown({
+    $shown = $script:setupUi
+    # Cue text so the file box does not look like a blank control. 0x1501 is EM_SETCUEBANNER.
+    [void][SetupWindow.Native]::SendMessage($shown.ZipBox.Handle, 0x1501, [IntPtr]1, 'Choose a .zip file')
+    $shown.Form.Activate()
+    $shown.Form.Update()
+    $console = [SetupWindow.Native]::GetConsoleWindow()
+    if ($console -ne [IntPtr]::Zero) { [void][SetupWindow.Native]::ShowWindow($console, 0) }
+    $shown.Form.Activate()
+  })
 
-  $cancel = New-Object System.Windows.Forms.Button
-  $cancel.Text = 'Cancel'
-  $cancel.Location = New-Object System.Drawing.Point(440, 248)
-  $cancel.Size = New-Object System.Drawing.Size(96, 28)
-  $cancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
-
-  $form.AcceptButton = $install
-  $form.CancelButton = $cancel
-  $form.Controls.AddRange(@($heading, $body, $zipLabel, $zipBox, $browse, $install, $cancel))
   $answer = $form.ShowDialog()
   if ($answer -ne [System.Windows.Forms.DialogResult]::OK) { return $null }
   return $script:chosenZip
@@ -137,7 +185,7 @@ function Show-SetupForm {
 # A double-click opens the setup window and asks for the zip. Passing -ServerZip skips the window.
 if (-not $ServerZip) {
   if (-not (Test-Administrator)) {
-    Start-Process -FilePath powershell.exe -Verb RunAs -ArgumentList "-NoProfile -STA -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    Start-Process -FilePath powershell.exe -Verb RunAs -ArgumentList @('-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath)
     exit 0
   }
   $ServerZip = Show-SetupForm
