@@ -595,7 +595,7 @@ the plugin inside the game server. These keep that to reviewed code.
 
 The dedicated server stays in its Steam folder. When that folder has no BepInEx, setup installs it, then copies the event log plugin to `BepInEx\plugins\ValheimDashboard.EventLog.dll`.
 
-The world comes from a zip of the server folder. Setup unpacks it to `C:\Valheim Server` and points the start file at that world. The dashboard goes under `%LOCALAPPDATA%\Valheim Dashboard`. A desktop shortcut runs `run.cmd` and shares `https://<name>.shares.zrok.io`.
+The world comes from a zip of the server folder. That zip also has `start_headless_server.bat`, which holds the server password. Setup copies that file onto the dedicated server, unpacks the rest to `C:\Valheim Server`, and points the start file at that world. The dashboard goes under `%LOCALAPPDATA%\Valheim Dashboard`. A desktop shortcut runs `run.cmd` and shares `https://<name>.shares.zrok.io`.
 
 The zrok token is `zrok-token.txt` in that private zip. Setup enables it, then deletes the file.
 

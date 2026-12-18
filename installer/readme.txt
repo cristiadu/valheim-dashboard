@@ -8,4 +8,4 @@ Export Valheim Server zips this server folder and its logs.
 On this PC   http://127.0.0.1:3000
 Friends      https://cotil-longhouse.shares.zrok.io
 
-Someone who opens the friends link types the Valheim server password.
+Someone who opens the friends link types the Valheim server password from start_headless_server.bat.

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Zips this PC's Valheim server folder, your zrok token, and the published setup program into one file to hand to someone.
+  Zips this PC's Valheim server folder, start_headless_server.bat, your zrok token, and the published setup program into one file to hand to someone.
 
 .EXAMPLE
   Double-click bundle.cmd, or Package Valheim Server on the desktop. Paste the account token from myzrok.io, then click Create zip.
@@ -74,6 +74,40 @@ function Resolve-SetupZip([string]$Path) {
 
 <#
 .SYNOPSIS
+  Path of the dedicated server's start_headless_server.bat, which holds the server password.
+#>
+function Find-StartFile {
+  $dirs = @()
+  $saved = Join-Path $env:LOCALAPPDATA 'Valheim Dashboard\server-dir.txt'
+  if (Test-Path -LiteralPath $saved) { $dirs += [IO.File]::ReadAllText($saved).Trim() }
+  $dirs += 'C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated server'
+  foreach ($key in @(
+    'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam',
+    'HKLM:\SOFTWARE\Valve\Steam',
+    'HKCU:\Software\Valve\Steam'
+  )) {
+    $props = Get-ItemProperty -Path $key -ErrorAction SilentlyContinue
+    $steam = if ($props.InstallPath) { $props.InstallPath } elseif ($props.SteamPath) { $props.SteamPath } else { $null }
+    if (-not $steam) { continue }
+    $dirs += Join-Path $steam 'steamapps\common\Valheim dedicated server'
+    $vdf = Join-Path $steam 'steamapps\libraryfolders.vdf'
+    if (Test-Path -LiteralPath $vdf) {
+      foreach ($match in [regex]::Matches([IO.File]::ReadAllText($vdf), '"path"\s+"([^"]+)"')) {
+        $library = $match.Groups[1].Value -replace '\\\\', '\'
+        $dirs += Join-Path $library 'steamapps\common\Valheim dedicated server'
+      }
+    }
+  }
+  foreach ($dir in $dirs) {
+    if (-not $dir) { continue }
+    $start = Join-Path $dir 'start_headless_server.bat'
+    if (Test-Path -LiteralPath $start) { return $start }
+  }
+  return $null
+}
+
+<#
+.SYNOPSIS
   Puts Package Valheim Server on the desktop, pointed at this script.
 #>
 function Install-PackageShortcut {
@@ -91,7 +125,7 @@ function Install-PackageShortcut {
 
 <#
 .SYNOPSIS
-  Builds the zip someone else unzips: setup, readme, and this PC's server folder with the zrok token.
+  Builds the zip someone else unzips: setup, readme, the start file with the server password, and this PC's server folder with the zrok token.
 #>
 function New-HandoffZip([string]$ServerDir, [string]$InstallerZip, [string]$ZrokToken, [string]$OutFile) {
   if (-not $ZrokToken) { throw 'Paste the account token from myzrok.io.' }
@@ -107,6 +141,9 @@ function New-HandoffZip([string]$ServerDir, [string]$InstallerZip, [string]$Zrok
     & robocopy $ServerDir $serverCopy /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "Could not copy $ServerDir (robocopy $LASTEXITCODE)." }
     $global:LASTEXITCODE = 0
+    $startFile = Find-StartFile
+    if (-not $startFile) { throw 'No start_headless_server.bat on the dedicated server. That file has the server password.' }
+    Copy-Item -LiteralPath $startFile -Destination (Join-Path $serverCopy 'start_headless_server.bat') -Force
     [IO.File]::WriteAllText((Join-Path $serverCopy 'zrok-token.txt'), $ZrokToken.Trim(), [Text.UTF8Encoding]::new($false))
     [IO.Compression.ZipFile]::CreateFromDirectory($serverCopy, (Join-Path $stage 'server.zip'))
     Remove-Item $serverCopy -Recurse -Force
