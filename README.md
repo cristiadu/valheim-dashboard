@@ -37,14 +37,14 @@ The dedicated
 server stays in `C:\Program Files (x86)\Steam\steamapps\common\Valheim dedicated server`. When that folder has no
 BepInEx, setup installs it there, then copies the event log plugin to `BepInEx\plugins\ValheimDashboard.EventLog.dll`,
 which is the only folder the dedicated server loads it from. Setup unpacks the server folder into `C:\Valheim Server` with the same files and
-structure. The world in that folder is the one the server starts. A shortcut on the desktop starts that server,
-the dashboard, and the zrok link. Export Valheim Server, also on the desktop, zips that server folder and the dashboard logs.
+structure, and copies `start_headless_server.bat` from that zip onto the dedicated server. The world in that folder is the one the server starts. A shortcut on the desktop starts that server,
+the dashboard, and the zrok link. Export Valheim Server, also on the desktop, zips that server folder, `start_headless_server.bat`, and the dashboard logs.
 
 On this PC the dashboard is [http://127.0.0.1:3000](http://127.0.0.1:3000).
 Friends open [https://cotil-longhouse.shares.zrok.io](https://cotil-longhouse.shares.zrok.io), or the link name chosen in setup.
-Someone who opens the friends link types the Valheim server password.
+Someone who opens the friends link types the Valheim server password. That password is the `-password` value in `start_headless_server.bat`.
 
-Package Valheim Server, on this PC's desktop, zips this server folder and the zrok token with the latest public setup program and saves `ValheimDashboard.zip` on the desktop. `installer/bundle.cmd` does the same thing. Setup writes the chosen friends link into that readme.
+Package Valheim Server, on this PC's desktop, zips this server folder, `start_headless_server.bat`, and the zrok token with the latest public setup program and saves `ValheimDashboard.zip` on the desktop. `installer/bundle.cmd` does the same thing. Setup writes the chosen friends link into that readme.
 
 The shortcut checks the release every 5 minutes. A new `dashboard.zip` restarts the dashboard. A new
 `event-log.zip` is copied into that same `BepInEx\plugins` folder when nobody is online. Both downloads are
