@@ -173,10 +173,18 @@ if (isCli) {
   cpSync(dashboardBuild, join(dashboardStage, 'dashboard', 'build'), { recursive: true });
 
   /** Files the running install keeps, copied into both the setup zip and the dashboard package. */
-  const shared = ['run.ps1', 'run.cmd', 'plan.mjs', 'readme.txt', 'export.ps1', 'export.cmd'];
+  const shared = ['run.ps1', 'run.cmd', 'plan.mjs', 'readme.txt', 'readme.html', 'export.ps1', 'export.cmd'];
   for (const name of shared) {
     cpSync(join(root, 'installer', name), join(stage, name));
     cpSync(join(root, 'installer', name), join(dashboardStage, name));
+  }
+  /** Pictures used by readme.html. */
+  const pictures = ['unzipped.png', 'setup.png', 'shortcuts.png', 'windows.png', 'window-server-status.png', 'window-game.png', 'window-dashboard.png', 'window-link.png'];
+  for (const dest of [stage, dashboardStage]) {
+    mkdirSync(join(dest, 'readme'), { recursive: true });
+    for (const name of pictures) {
+      cpSync(join(root, 'installer', 'readme', name), join(dest, 'readme', name));
+    }
   }
   for (const name of ['start-valheim.ps1', 'start-valheim.cmd']) {
     cpSync(join(root, 'scripts', name), join(stage, 'scripts', name));
