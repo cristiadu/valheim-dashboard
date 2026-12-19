@@ -342,6 +342,12 @@ try {
   $code = $LASTEXITCODE
   $ErrorActionPreference = 'Stop'
   if ($code -ge 8) { throw "Could not copy the server folder into $SaveDir (robocopy exit $code)." }
+  $packedStart = Join-Path $SaveDir 'start_headless_server.bat'
+  if (-not (Test-Path -LiteralPath $packedStart)) {
+    throw 'The server zip has no start_headless_server.bat. Package Valheim Server puts that file in the zip, and it has the server password.'
+  }
+  Copy-Item -LiteralPath $packedStart -Destination $startFile -Force
+  Remove-Item -LiteralPath $packedStart -Force
   $world = "$(Invoke-Plan @('world', (Join-Path $SaveDir 'worlds_local')))".Trim()
   $logFile = Join-Path $SaveDir 'logs.txt'
   Invoke-Plan @('locate', $startFile, $SaveDir, $logFile, $world) | Out-Null
