@@ -138,6 +138,16 @@ function New-HandoffZip([string]$ServerDir, [string]$InstallerZip, [string]$Zrok
   try {
     [IO.Compression.ZipFile]::ExtractToDirectory($InstallerZip, $stage)
     Copy-Item (Join-Path $PSScriptRoot 'readme.txt') (Join-Path $stage 'readme.txt') -Force
+    $readmeHtml = Join-Path $PSScriptRoot 'readme.html'
+    if (Test-Path -LiteralPath $readmeHtml) {
+      Copy-Item $readmeHtml (Join-Path $stage 'readme.html') -Force
+    }
+    $readmePictures = Join-Path $PSScriptRoot 'readme'
+    if (Test-Path -LiteralPath $readmePictures) {
+      $stagePictures = Join-Path $stage 'readme'
+      New-Item -ItemType Directory -Force -Path $stagePictures | Out-Null
+      Copy-Item (Join-Path $readmePictures '*') $stagePictures -Force
+    }
     & robocopy $ServerDir $serverCopy /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "Could not copy $ServerDir (robocopy $LASTEXITCODE)." }
     $global:LASTEXITCODE = 0

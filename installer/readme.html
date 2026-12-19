@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Valheim Dashboard</title>
+  <style>
+    body { margin: 0 auto; max-width: 920px; padding: 28px 20px 48px; font: 16px/1.45 Segoe UI, sans-serif; color: #1c1c1c; background: #f6f4ef; }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    h2 { margin: 32px 0 8px; font-size: 20px; }
+    p, li { margin: 8px 0; }
+    img { display: block; width: 100%; height: auto; margin: 12px 0 4px; border: 1px solid #d5d0c6; background: #111; }
+    code { font-family: Consolas, monospace; }
+  </style>
+</head>
+<body>
+  <h1>Valheim Dashboard</h1>
+  <p>Unzip this folder and double-click Valheim Dashboard Setup. Windows will ask for administrator permission. Leave the server zip selected, pick a public link name, and click Install. Then click Finish.</p>
+  <img src="readme/unzipped.png" alt="The unzipped folder, with server.zip and Valheim Dashboard Setup">
+  <img src="readme/setup.png" alt="Valheim Dashboard Setup, with the server zip selected and the five install steps">
+
+  <h2>The progress bars are the install</h2>
+  <ol>
+    <li>Check the dedicated server. Finds it, or opens Steam if it is missing.</li>
+    <li>Install Node.js. Node.js is the program that runs the dashboard. Setup uses the copy already on this PC, or downloads one.</li>
+    <li>Install BepInEx and the plugin. BepInEx is what lets the dedicated server load the event log plugin. Setup installs BepInEx if the server does not have it, then copies the plugin in.</li>
+    <li>Install the dashboard. Unpacks the server zip into C:\Valheim Server and installs the dashboard.</li>
+    <li>Set up zrok. Turns on the public link, then deletes the token file. zrok keeps the account.</li>
+  </ol>
+  <p>You need Steam. If the dedicated server is missing, setup opens Steam and asks you to run setup again when that install finishes.</p>
+
+  <h2>After setup</h2>
+  <p>Setup puts Valheim Server and Export Valheim Server on the desktop. Valheim Server starts the game server, the dashboard, and the public link.</p>
+  <img src="readme/shortcuts.png" alt="The Valheim Server and Export Valheim Server shortcuts">
+  <img src="readme/windows.png" alt="The four windows Valheim Server opens: Valheim Server, the game server, the dashboard, and the public link">
+  <p>On this PC <code>http://127.0.0.1:3000</code><br>
+  Public link <code>https://cotil-longhouse.shares.zrok.io</code></p>
+  <p>Friends open the public link, click past the zrok notice, and type the password. The dashboard password is the server password. The server password is the one already in start_headless_server.bat. The world and the server log are in C:\Valheim Server.</p>
+
+  <h2>If something goes wrong</h2>
+  <ul>
+    <li>Setup shows the problem in its window. Fix that and run setup again from this folder.</li>
+    <li>If Steam says it is still installing the dedicated server, wait and run setup again.</li>
+    <li>If the zip has no start_headless_server.bat, ask for a new zip from Package Valheim Server. The server password is in that file.</li>
+    <li>If the public link does not open, look at zrok.log in %LOCALAPPDATA%\Valheim Dashboard. Only one PC can use that link at a time.</li>
+    <li>If the page opens and the password is refused, type the password already in start_headless_server.bat, then start Valheim Server again.</li>
+    <li>If the game server does not start, read C:\Valheim Server\logs.txt. Steam can replace the start file on an update. Running setup again puts the packaged one back.</li>
+  </ul>
+  <p>To send the logs back, double-click Export Valheim Server. It saves ValheimServer.zip on the desktop.</p>
+</body>
+</html>

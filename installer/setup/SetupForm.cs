@@ -32,7 +32,7 @@ namespace ValheimDashboard.Setup
       MaximizeBox = false;
       MinimizeBox = false;
       StartPosition = FormStartPosition.CenterScreen;
-      ClientSize = new Size(520, 612);
+      ClientSize = new Size(520, 700);
       Font = new Font("Segoe UI", 9F);
       var iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "setup.ico");
       if (File.Exists(iconPath))
@@ -81,27 +81,27 @@ namespace ValheimDashboard.Setup
       zipBox.TextChanged += RefreshInstall;
       var browse = new Button { Text = "Browse...", Location = new Point(388, 32), Size = new Size(112, 27) };
       browse.Click += BrowseClick;
-      body.Controls.Add(LabelAt("Friends' link name", 20, 68));
+      body.Controls.Add(LabelAt("Public link name", 20, 68));
       nameBox.Text = "cotil-longhouse";
       nameBox.Location = new Point(20, 90);
       nameBox.Size = new Size(480, 23);
       nameBox.TextChanged += RefreshInstall;
-      AddStep(body, "1. Check the dedicated server", serverBar, 124);
-      AddStep(body, "2. Install Node.js", nodeBar, 176);
-      AddStep(body, "3. Install BepInEx and the plugin", pluginBar, 228);
-      AddStep(body, "4. Install the dashboard", dashboardBar, 280);
-      AddStep(body, "5. Set up zrok", zrokBar, 332);
+      AddStep(body, "1. Check the dedicated server", "Finds the dedicated server, or opens Steam if it is not installed.", serverBar, 124);
+      AddStep(body, "2. Install Node.js", "Node.js runs the dashboard. Setup uses this PC's copy, or downloads one.", nodeBar, 196);
+      AddStep(body, "3. Install BepInEx and the plugin", "BepInEx lets the server load the event log plugin. Setup installs it if needed.", pluginBar, 268);
+      AddStep(body, "4. Install the dashboard", "Unpacks the server zip into C:\\Valheim Server and installs the dashboard.", dashboardBar, 340);
+      AddStep(body, "5. Set up zrok", "Turns on the public link, then deletes the token file. zrok keeps the account.", zrokBar, 412);
       runBox.Text = "Start the server and the dashboard";
       runBox.AutoSize = true;
       runBox.Checked = true;
       runBox.Enabled = false;
-      runBox.Location = new Point(20, 390);
+      runBox.Location = new Point(20, 484);
       localLink.Text = "http://127.0.0.1:3000";
       localLink.AutoSize = true;
-      localLink.Location = new Point(20, 418);
+      localLink.Location = new Point(20, 512);
       localLink.LinkClicked += (sender, args) => Process.Start(localLink.Text);
       shareLink.AutoSize = true;
-      shareLink.Location = new Point(20, 440);
+      shareLink.Location = new Point(20, 534);
       shareLink.Visible = false;
       shareLink.LinkClicked += (sender, args) => Process.Start(shareLink.Text);
       body.Controls.AddRange(new Control[] { zipBox, browse, nameBox, runBox, localLink, shareLink });
@@ -123,11 +123,19 @@ namespace ValheimDashboard.Setup
       return new Label { Text = text, AutoSize = true, Location = new Point(x, y) };
     }
 
-    /// <summary>One numbered step: its caption and the bar under it.</summary>
-    static void AddStep(Control parent, string caption, ProgressBar bar, int y)
+    /// <summary>One numbered step: its caption, a note of what the step does, and the bar under it.</summary>
+    static void AddStep(Control parent, string caption, string note, ProgressBar bar, int y)
     {
       parent.Controls.Add(new Label { Text = caption, AutoSize = true, Location = new Point(20, y) });
-      bar.Location = new Point(20, y + 20);
+      parent.Controls.Add(new Label
+      {
+        Text = note,
+        AutoSize = true,
+        MaximumSize = new Size(480, 0),
+        ForeColor = Color.FromArgb(90, 90, 90),
+        Location = new Point(20, y + 18)
+      });
+      bar.Location = new Point(20, y + 36);
       bar.Size = new Size(480, 18);
       bar.Maximum = 100;
       parent.Controls.Add(bar);
