@@ -96,7 +96,7 @@ function Format-ConsoleLink([string]$Url) {
 
 <#
 .SYNOPSIS
-  Prints the address on this PC and the friends' link.
+  Prints the address on this PC and the public link.
 #>
 function Show-ValheimStatus([string]$LocalUrl, [string]$ShareUrl) {
   $esc = [char]27
@@ -104,14 +104,14 @@ function Show-ValheimStatus([string]$LocalUrl, [string]$ShareUrl) {
     Write-Host ($esc + '[1;38;2;212;168;74mValheim Server' + $esc + '[0m')
     Write-Host ''
     Write-Host ('  ' + $esc + '[38;2;168;184;174mOn this PC' + $esc + '[0m  ' + (Format-ConsoleLink $LocalUrl))
-    $friends = if ($ShareUrl) { Format-ConsoleLink $ShareUrl } else { $esc + '[33mnot running' + $esc + '[0m' }
-    Write-Host ('  ' + $esc + '[38;2;168;184;174mFriends   ' + $esc + '[0m  ' + $friends)
+    $publicLink = if ($ShareUrl) { Format-ConsoleLink $ShareUrl } else { $esc + '[33mnot running' + $esc + '[0m' }
+    Write-Host ('  ' + $esc + '[38;2;168;184;174mPublic link' + $esc + '[0m  ' + $publicLink)
   } else {
     Write-Host 'Valheim Server' -ForegroundColor Yellow
     Write-Host ''
     Write-Host '  On this PC  ' -NoNewline -ForegroundColor DarkGray
     Write-Host $LocalUrl -ForegroundColor Cyan
-    Write-Host '  Friends     ' -NoNewline -ForegroundColor DarkGray
+    Write-Host '  Public link ' -NoNewline -ForegroundColor DarkGray
     if ($ShareUrl) { Write-Host $ShareUrl -ForegroundColor Cyan } else { Write-Host 'not running' -ForegroundColor Yellow }
   }
   Write-Host ''

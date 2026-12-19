@@ -364,13 +364,22 @@ Copy-Item -Path (Join-Path $DashboardBuild '*') -Destination (Join-Path $dashboa
 if ($FromRelease -and (Test-Path (Join-Path $PSScriptRoot 'dashboard\node_modules'))) {
   Copy-Item (Join-Path $PSScriptRoot 'dashboard\node_modules') (Join-Path $dashboardDest 'node_modules') -Recurse -Force
 }
-foreach ($name in @('run.ps1', 'run.cmd', 'plan.mjs', 'readme.txt', 'export.ps1', 'export.cmd')) {
+foreach ($name in @('run.ps1', 'run.cmd', 'plan.mjs', 'readme.txt', 'readme.html', 'export.ps1', 'export.cmd')) {
   Copy-Item (Join-Path $PSScriptRoot $name) (Join-Path $InstallDir $name) -Force
 }
-$readmePath = Join-Path $InstallDir 'readme.txt'
-$readme = [IO.File]::ReadAllText($readmePath)
-$readme = [regex]::Replace($readme, 'https://[a-z0-9-]+\.shares\.zrok\.io', "https://$LinkName.shares.zrok.io")
-[IO.File]::WriteAllText($readmePath, $readme, [Text.UTF8Encoding]::new($false))
+$readmePictures = Join-Path $PSScriptRoot 'readme'
+if (Test-Path -LiteralPath $readmePictures) {
+  $destPictures = Join-Path $InstallDir 'readme'
+  New-Item -ItemType Directory -Force -Path $destPictures | Out-Null
+  Copy-Item (Join-Path $readmePictures '*') $destPictures -Force
+}
+foreach ($readmeName in @('readme.txt', 'readme.html')) {
+  $readmePath = Join-Path $InstallDir $readmeName
+  if (-not (Test-Path -LiteralPath $readmePath)) { continue }
+  $readme = [IO.File]::ReadAllText($readmePath)
+  $readme = [regex]::Replace($readme, 'https://[a-z0-9-]+\.shares\.zrok\.io', "https://$LinkName.shares.zrok.io")
+  [IO.File]::WriteAllText($readmePath, $readme, [Text.UTF8Encoding]::new($false))
+}
 $destScripts = Join-Path $InstallDir 'scripts'
 New-Item -ItemType Directory -Force -Path $destScripts | Out-Null
 Copy-Item (Join-Path $ScriptsDir 'start-valheim.ps1') (Join-Path $destScripts 'start-valheim.ps1') -Force
