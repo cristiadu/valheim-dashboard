@@ -7,7 +7,7 @@ After that, Valheim Server on the desktop starts the game server, the dashboard,
 On this PC   http://127.0.0.1:3000
 Friends      https://cotil-longhouse.shares.zrok.io
 
-This PC opens the page with no password. Friends open the link, click past the zrok notice, and type the password. The dashboard password is the server password. The server password is the one already in start_headless_server.bat. The world and the server log are in C:\Valheim Server.
+Friends open the link, click past the zrok notice, and type the password. The dashboard password is the server password. The server password is the one already in start_headless_server.bat. The world and the server log are in C:\Valheim Server.
 
 If something goes wrong
   Setup shows the problem in its window. Fix that and run setup again from this folder.
